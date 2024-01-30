@@ -1,5 +1,8 @@
+val name = "Shawn Lee"
 var age = 420
 var is_married = false
 val is_human = true
+
 is_married = true
 age = 220
+name = "John China"

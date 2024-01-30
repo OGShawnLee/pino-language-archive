@@ -23,19 +23,23 @@ std::map<Keyword, std::string> KEYWORD_NAME_MAP = {
 enum Literal {
   numeric_literal,
   bool_literal,
+  str_literal,
 };
 
 std::map<Literal, std::string> LITERAL_NAME_MAP = {
   {Literal::bool_literal, "Boolean Literal"},
   {Literal::numeric_literal, "Numeric Literal"},
+  {Literal::str_literal, "String Literal"},
 };
 
 enum Marker {
   equal_sign,
+  str_marker
 };
 
 std::map<char, Marker> MARKER_MAP = {
   {'=', Marker::equal_sign},
+  {'"', Marker::str_marker},
 };
 
 std::map<Marker, std::string> MARKER_NAME_MAP = {
@@ -73,6 +77,11 @@ class Token {
 
 class Lexer {
   private:
+    struct Result {
+      Token token;
+      size_t index_end;
+    };
+
     static bool is_bool_literal(std::string buffer) {
       return buffer == "true" || buffer == "false";
     }
@@ -164,6 +173,30 @@ class Lexer {
       return token;
     }
 
+    static Result lex_str_literal(std::string line, size_t index_start) {
+      Result result;
+      result.token.type = TokenType::literal;
+      result.token.name = Lexer::get_literal_name(Literal::str_literal);
+
+      // + 1 to skip the opening quote 
+      for (size_t i = index_start + 1; i < line.length(); i++) {
+        char character = line[i];
+
+        if (Lexer::is_marker(character)) {
+          Marker marker = Lexer::get_marker(character);
+
+          if (marker == Marker::str_marker) {
+            result.index_end = i;
+            return result;
+          }
+        }
+
+        result.token.value += character;
+      }
+
+      throw std::runtime_error("unterminated string literal");
+    }
+
   public:
     static std::vector<Token> lex(std::string line) {
       std::vector<Token> stream;
@@ -195,6 +228,12 @@ class Lexer {
           Marker marker = Lexer::get_marker(character);
 
           switch (marker) {
+            case Marker::str_marker: {
+              Result result = Lexer::lex_str_literal(line, i);
+              stream.push_back(result.token);
+              i = result.index_end;
+              break;
+            }
             default:
               Token token;
               token.type = TokenType::marker;
