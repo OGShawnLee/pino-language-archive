@@ -83,6 +83,23 @@ class Lexer {
       return MARKER_MAP.count(character) > 0;
     }
 
+    static bool is_valid_identifier_char(char character) {
+      if (isalpha(character) || isdigit(character)) return true;
+      if (character == '_' || character == '$') return true;
+      return false;
+    }
+
+    static bool is_valid_identifier(std::string buffer) {
+      if (isdigit(buffer[0]) || is_whitespace(buffer)) return false;
+
+      for (char character : buffer) {
+        if (is_valid_identifier_char(character)) continue;
+        return false;
+      }
+
+      return true;
+    }
+
     static Keyword get_keyword(std::string buffer) {
       return KEYWORD_MAP[buffer];
     }
@@ -105,6 +122,10 @@ class Lexer {
     }
 
     static Token handle_buffer(std::string buffer) {
+      if (Lexer::is_valid_identifier(buffer) == false) {
+        throw std::runtime_error("invalid identifier: " + buffer);
+      }
+
       Token token;
       token.value = buffer;
 
