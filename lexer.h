@@ -1,0 +1,176 @@
+#ifndef LEXER_H
+#define LEXER_H
+
+#include <map>
+#include <vector>
+#include "utils.h"
+
+enum Keyword {
+  val_keyword,
+  var_keyword,
+};
+
+std::map<std::string, Keyword> KEYWORD_MAP = {
+  {"val", Keyword::val_keyword},
+  {"var", Keyword::var_keyword},
+};
+
+std::map<Keyword, std::string> KEYWORD_NAME_MAP = {
+  {Keyword::val_keyword, "Constant Keyword"},
+  {Keyword::var_keyword, "Variable Keyword"},
+};
+
+enum Literal {
+  bool_literal,
+};
+
+std::map<Literal, std::string> LITERAL_NAME_MAP = {
+  {Literal::bool_literal, "Boolean Literal"},
+};
+
+enum Marker {
+  equal_sign,
+};
+
+std::map<char, Marker> MARKER_MAP = {
+  {'=', Marker::equal_sign},
+};
+
+std::map<Marker, std::string> MARKER_NAME_MAP = {
+  {Marker::equal_sign, "Equal Sign"},
+};
+
+enum TokenType {
+  identifier,
+  keyword,
+  literal,
+  marker,
+};
+
+std::map<TokenType, std::string> TOKEN_TYPE_MAP = {
+  {TokenType::identifier, "Identifier"},
+  {TokenType::keyword, "Keyword"},
+  {TokenType::literal, "Literal"},
+  {TokenType::marker, "Marker"},
+};
+
+class Token {
+  public:
+    TokenType type;
+    std::string value;
+    std::string name;
+
+    void print() const {
+      println("Token {");
+      println("  type: " + TOKEN_TYPE_MAP[type]);
+      println("  value: " + value);
+      println("  name: " + name);
+      println("}");
+    }
+};
+
+class Lexer {
+  private:
+    static bool is_bool_literal(std::string buffer) {
+      return buffer == "true" || buffer == "false";
+    }
+
+    static bool is_keyword(std::string buffer) {
+      return KEYWORD_MAP.count(buffer) > 0;
+    }
+
+    static bool is_marker(char character) {
+      return MARKER_MAP.count(character) > 0;
+    }
+
+    static Keyword get_keyword(std::string buffer) {
+      return KEYWORD_MAP[buffer];
+    }
+
+    static std::string get_keyword_name(std::string buffer) {
+      Keyword keyword = Lexer::get_keyword(buffer);
+      return KEYWORD_NAME_MAP[keyword];
+    }
+
+    static std::string get_literal_name(Literal literal) {
+      return LITERAL_NAME_MAP[literal];
+    }
+
+    static Marker get_marker(char character) {
+      return MARKER_MAP[character];
+    }
+
+    static std::string get_marker_name(Marker marker) {
+      return MARKER_NAME_MAP[marker];
+    }
+
+    static Token handle_buffer(std::string buffer) {
+      Token token;
+      token.value = buffer;
+
+      if (Lexer::is_keyword(buffer)) {
+        token.name = Lexer::get_keyword_name(buffer);
+        token.type = TokenType::keyword;
+      } else if (Lexer::is_bool_literal(buffer)) {
+        token.name = Lexer::get_literal_name(Literal::bool_literal);
+        token.type = TokenType::literal;
+      } else {
+        token.name = TOKEN_TYPE_MAP[TokenType::identifier];
+        token.type = TokenType::identifier;
+      }
+
+      return token;
+    }
+
+  public:
+    static std::vector<Token> lex(std::string line) {
+      std::vector<Token> stream;
+      std::string buffer = "";
+
+      // add termination char to ensure last token is lexed
+      line += " "; 
+
+      for (size_t i = 0; i < line.length(); i++) {
+        char character = line[i];
+
+        if (is_whitespace(character)) {
+          if (is_whitespace(buffer)) continue;
+
+          Token token = Lexer::handle_buffer(buffer);
+          stream.push_back(token);
+          buffer = "";
+
+          continue;
+        }
+
+        if (Lexer::is_marker(character)) {
+          if (is_whitespace(buffer) == false) {
+            Token token = Lexer::handle_buffer(buffer);
+            stream.push_back(token);
+            buffer = "";
+          } 
+
+          Marker marker = Lexer::get_marker(character);
+
+          switch (marker) {
+            default:
+              Token token;
+              token.type = TokenType::marker;
+              token.value = std::string(1, character);
+              token.name = Lexer::get_marker_name(marker);
+              stream.push_back(token);
+              break;
+          }
+
+          buffer = "";
+          continue;
+        } 
+
+        buffer += character;
+      }
+
+      return stream;
+    }
+};
+
+#endif
