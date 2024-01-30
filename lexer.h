@@ -21,11 +21,13 @@ std::map<Keyword, std::string> KEYWORD_NAME_MAP = {
 };
 
 enum Literal {
+  numeric_literal,
   bool_literal,
 };
 
 std::map<Literal, std::string> LITERAL_NAME_MAP = {
   {Literal::bool_literal, "Boolean Literal"},
+  {Literal::numeric_literal, "Numeric Literal"},
 };
 
 enum Marker {
@@ -83,6 +85,17 @@ class Lexer {
       return MARKER_MAP.count(character) > 0;
     }
 
+    static bool is_numeric_literal(std::string buffer) {
+      if (is_whitespace(buffer)) return false;
+
+      for (int i = 0; i < buffer.length(); i++) {
+        if (isdigit(buffer[i])) continue;
+        return false;
+      }
+
+      return true;
+    }
+
     static bool is_valid_identifier_char(char character) {
       if (isalpha(character) || isdigit(character)) return true;
       if (character == '_' || character == '$') return true;
@@ -122,6 +135,14 @@ class Lexer {
     }
 
     static Token handle_buffer(std::string buffer) {
+      if (Lexer::is_numeric_literal(buffer)) {
+        Token token;
+        token.value = buffer;
+        token.name = Lexer::get_literal_name(Literal::numeric_literal);
+        token.type = TokenType::literal;
+        return token;
+      } 
+
       if (Lexer::is_valid_identifier(buffer) == false) {
         throw std::runtime_error("invalid identifier: " + buffer);
       }
