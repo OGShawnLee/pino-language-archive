@@ -34,16 +34,19 @@ std::map<Literal, std::string> LITERAL_NAME_MAP = {
 
 enum Marker {
   equal_sign,
+  dollar_sign,
   str_marker
 };
 
 std::map<char, Marker> MARKER_MAP = {
   {'=', Marker::equal_sign},
+  {'$', Marker::dollar_sign},
   {'"', Marker::str_marker},
 };
 
 std::map<Marker, std::string> MARKER_NAME_MAP = {
   {Marker::equal_sign, "Equal Sign"},
+  {Marker::dollar_sign, "String Injection"},
 };
 
 enum TokenType {
@@ -82,6 +85,11 @@ class Lexer {
       size_t index_end;
     };
 
+    struct ResultStream {
+      std::vector<Token> stream;
+      size_t index_end;
+    };
+
     static bool is_bool_literal(std::string buffer) {
       return buffer == "true" || buffer == "false";
     }
@@ -92,6 +100,10 @@ class Lexer {
 
     static bool is_marker(char character) {
       return MARKER_MAP.count(character) > 0;
+    }
+
+    static bool is_next_char_alpha(std::string line, size_t index) {
+      return index + 1 < line.length() && isalpha(line[index + 1]);
     }
 
     static bool is_numeric_literal(std::string buffer) {
@@ -173,10 +185,31 @@ class Lexer {
       return token;
     }
 
-    static Result lex_str_literal(std::string line, size_t index_start) {
-      Result result;
-      result.token.type = TokenType::literal;
-      result.token.name = Lexer::get_literal_name(Literal::str_literal);
+    static Token handle_str_injection(std::string line, size_t index) {
+      Token token;
+      token.type = TokenType::identifier;
+      token.name = MARKER_NAME_MAP[Marker::dollar_sign];
+
+      // + 1 to skip the dollar sign
+      for (size_t i = index + 1; i < line.length(); i++) {
+        char character = line[i];
+
+        if (Lexer::is_valid_identifier_char(character) == false) {
+          return token;
+        }
+
+        token.value += character;
+      }
+
+      return token;
+    }
+
+    static ResultStream lex_str_literal(std::string line, size_t index_start) {
+      ResultStream result;
+      Token str_token;
+      str_token.type = TokenType::literal;
+      str_token.name = Lexer::get_literal_name(Literal::str_literal);
+      result.stream.push_back(str_token);
 
       // + 1 to skip the opening quote 
       for (size_t i = index_start + 1; i < line.length(); i++) {
@@ -189,9 +222,14 @@ class Lexer {
             result.index_end = i;
             return result;
           }
+
+          if (marker == Marker::dollar_sign && Lexer::is_next_char_alpha(line, i)) {
+            Token injection = Lexer::handle_str_injection(line, i);
+            result.stream.push_back(injection);
+          } 
         }
 
-        result.token.value += character;
+        result.stream[0].value += character;
       }
 
       throw std::runtime_error("unterminated string literal");
@@ -229,8 +267,8 @@ class Lexer {
 
           switch (marker) {
             case Marker::str_marker: {
-              Result result = Lexer::lex_str_literal(line, i);
-              stream.push_back(result.token);
+              ResultStream result = Lexer::lex_str_literal(line, i);
+              stream.insert(stream.end(), result.stream.begin(), result.stream.end());
               i = result.index_end;
               break;
             }

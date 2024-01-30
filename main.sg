@@ -2,6 +2,8 @@ val name = "Shawn Lee"
 var age = 420
 var is_married = false
 val is_human = true
+val country = "China"
+val message = "$name is $age years old and lives in $country"
 
 is_married = true
 age = 220
