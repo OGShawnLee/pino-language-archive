@@ -5,107 +5,107 @@
 #include <vector>
 #include "utils.h"
 
-enum BuiltInType {
-  int_type,
-  str_type,
-  bool_type,
+enum class BuiltInType {
+  INT_TYPE,
+  STR_TYPE,
+  BOOL_TYPE,
 };
 
 std::map<std::string, BuiltInType> BUILT_IN_TYPE_MAP = {
-  {"int", BuiltInType::int_type},
-  {"str", BuiltInType::str_type},
-  {"bool", BuiltInType::bool_type},
+  {"int", BuiltInType::INT_TYPE},
+  {"str", BuiltInType::STR_TYPE},
+  {"bool", BuiltInType::BOOL_TYPE},
 };
 
 std::map<BuiltInType, std::string> BUILT_IN_TYPE_NAME_MAP = {
-  {BuiltInType::int_type, "Integer"},
-  {BuiltInType::str_type, "String"},
-  {BuiltInType::bool_type, "Boolean"},
+  {BuiltInType::INT_TYPE, "Integer"},
+  {BuiltInType::STR_TYPE, "String"},
+  {BuiltInType::BOOL_TYPE, "Boolean"},
 };
 
-enum Keyword {
-  fn_keyword,
-  val_keyword,
-  var_keyword,
-  return_keyword,
+enum class Keyword {
+  FN_KEYWORD,
+  VAL_KEYWORD,
+  VAR_KEYWORD,
+  RETURN_KEYWORD,
 };
 
 std::map<std::string, Keyword> KEYWORD_MAP = {
-  {"fn", Keyword::fn_keyword},
-  {"val", Keyword::val_keyword},
-  {"var", Keyword::var_keyword},
-  {"return", Keyword::return_keyword},
+  {"fn", Keyword::FN_KEYWORD},
+  {"val", Keyword::VAL_KEYWORD},
+  {"var", Keyword::VAR_KEYWORD},
+  {"return", Keyword::RETURN_KEYWORD},
 };
 
 std::map<Keyword, std::string> KEYWORD_NAME_MAP = {
-  {Keyword::fn_keyword, "Function Keyword"},
-  {Keyword::val_keyword, "Constant Keyword"},
-  {Keyword::var_keyword, "Variable Keyword"},
-  {Keyword::return_keyword, "Return Keyword"},
+  {Keyword::FN_KEYWORD, "Function Keyword"},
+  {Keyword::VAL_KEYWORD, "Constant Keyword"},
+  {Keyword::VAR_KEYWORD, "Variable Keyword"},
+  {Keyword::RETURN_KEYWORD, "Return Keyword"},
 };
 
-enum Literal {
-  numeric_literal,
-  bool_literal,
-  str_literal,
+enum class Literal {
+  NUMERIC_LITERAL,
+  BOOL_LITERAL,
+  STR_LITERAL,
 };
 
 std::map<Literal, std::string> LITERAL_NAME_MAP = {
-  {Literal::bool_literal, "Boolean Literal"},
-  {Literal::numeric_literal, "Numeric Literal"},
-  {Literal::str_literal, "String Literal"},
+  {Literal::BOOL_LITERAL, "Boolean Literal"},
+  {Literal::NUMERIC_LITERAL, "Numeric Literal"},
+  {Literal::STR_LITERAL, "String Literal"},
 };
 
-enum Marker {
-  equal_sign,
-  dollar_sign,
-  str_marker,
-  parenthesis_open,
-  parenthesis_close,
-  curly_brace_open,
-  curly_brace_close,
-  double_dot,
-  comma,
+enum class Marker {
+  EQUAL_SIGN,
+  DOLLAR_SIGN,
+  STR_MARKER,
+  PARENTHESIS_OPEN,
+  PARENTHESIS_CLOSE,
+  CURLY_BRACE_OPEN,
+  CURLY_BRACE_CLOSE,
+  DUOBLE_DOT,
+  COMMA,
 };
 
 std::map<char, Marker> MARKER_MAP = {
-  {'=', Marker::equal_sign},
-  {'$', Marker::dollar_sign},
-  {'"', Marker::str_marker},
-  {'(', Marker::parenthesis_open},
-  {')', Marker::parenthesis_close},
-  {'{', Marker::curly_brace_open},
-  {'}', Marker::curly_brace_close},
-  {':', Marker::double_dot},
-  {',', Marker::comma},
+  {'=', Marker::EQUAL_SIGN},
+  {'$', Marker::DOLLAR_SIGN},
+  {'"', Marker::STR_MARKER},
+  {'(', Marker::PARENTHESIS_OPEN},
+  {')', Marker::PARENTHESIS_CLOSE},
+  {'{', Marker::CURLY_BRACE_OPEN},
+  {'}', Marker::CURLY_BRACE_CLOSE},
+  {':', Marker::DUOBLE_DOT},
+  {',', Marker::COMMA},
 };
 
 std::map<Marker, std::string> MARKER_NAME_MAP = {
-  {Marker::equal_sign, "Equal Sign"},
-  {Marker::dollar_sign, "String Injection"},
-  {Marker::str_marker, "String Marker"},
-  {Marker::parenthesis_open, "Parenthesis Open"},
-  {Marker::parenthesis_close, "Parenthesis Close"},
-  {Marker::curly_brace_open, "Curly Brace Open"},
-  {Marker::curly_brace_close, "Curly Brace Close"},
-  {Marker::double_dot, "Double Dot"},
-  {Marker::comma, "Comma"},
+  {Marker::EQUAL_SIGN, "Equal Sign"},
+  {Marker::DOLLAR_SIGN, "String Injection"},
+  {Marker::STR_MARKER, "String Marker"},
+  {Marker::PARENTHESIS_OPEN, "Parenthesis Open"},
+  {Marker::PARENTHESIS_OPEN, "Parenthesis Close"},
+  {Marker::CURLY_BRACE_OPEN, "Curly Brace Open"},
+  {Marker::CURLY_BRACE_CLOSE, "Curly Brace Close"},
+  {Marker::DUOBLE_DOT, "Double Dot"},
+  {Marker::COMMA, "Comma"},
 };
 
-enum TokenType {
-  identifier,
-  keyword,
-  literal,
-  marker,
-  built_in_type
+enum class TokenType {
+  IDENTIFIER,
+  KEYWORD,
+  LITERAL,
+  MARKER,
+  BUILT_IN_TYPE
 };
 
 std::map<TokenType, std::string> TOKEN_TYPE_MAP = {
-  {TokenType::identifier, "Identifier"},
-  {TokenType::keyword, "Keyword"},
-  {TokenType::literal, "Literal"},
-  {TokenType::marker, "Marker"},
-  {TokenType::built_in_type, "Built In Type"},
+  {TokenType::IDENTIFIER, "Identifier"},
+  {TokenType::KEYWORD, "Keyword"},
+  {TokenType::LITERAL, "Literal"},
+  {TokenType::MARKER, "Marker"},
+  {TokenType::BUILT_IN_TYPE, "Built In Type"},
 };
 
 class Token {
@@ -213,13 +213,13 @@ class Lexer {
       if (Lexer::is_numeric_literal(buffer)) {
         Token token;
         token.value = buffer;
-        token.name = Lexer::get_literal_name(Literal::numeric_literal);
-        token.type = TokenType::literal;
+        token.name = Lexer::get_literal_name(Literal::NUMERIC_LITERAL);
+        token.type = TokenType::LITERAL;
         return token;
       } 
 
       if (Lexer::is_valid_identifier(buffer) == false) {
-        throw std::runtime_error("invalid identifier: " + buffer);
+        throw std::runtime_error("invalid Identifier: " + buffer);
       }
 
       Token token;
@@ -227,16 +227,16 @@ class Lexer {
 
       if (Lexer::is_keyword(buffer)) {
         token.name = Lexer::get_keyword_name(buffer);
-        token.type = TokenType::keyword;
+        token.type = TokenType::KEYWORD;
       } else if (Lexer::is_bool_literal(buffer)) {
-        token.name = Lexer::get_literal_name(Literal::bool_literal);
-        token.type = TokenType::literal;
+        token.name = Lexer::get_literal_name(Literal::BOOL_LITERAL);
+        token.type = TokenType::LITERAL;
       } else if (Lexer::is_built_in_type(buffer)) {
         token.name = Lexer::get_built_in_type_name(buffer);
-        token.type = TokenType::built_in_type;
+        token.type = TokenType::BUILT_IN_TYPE;
       } else {
-        token.name = TOKEN_TYPE_MAP[TokenType::identifier];
-        token.type = TokenType::identifier;
+        token.name = TOKEN_TYPE_MAP[TokenType::IDENTIFIER];
+        token.type = TokenType::IDENTIFIER;
       }
 
       return token;
@@ -244,8 +244,8 @@ class Lexer {
 
     static Token handle_str_injection(std::string line, size_t index) {
       Token token;
-      token.type = TokenType::identifier;
-      token.name = MARKER_NAME_MAP[Marker::dollar_sign];
+      token.type = TokenType::IDENTIFIER;
+      token.name = MARKER_NAME_MAP[Marker::DOLLAR_SIGN];
 
       // + 1 to skip the dollar sign
       for (size_t i = index + 1; i < line.length(); i++) {
@@ -264,8 +264,8 @@ class Lexer {
     static ResultStream lex_str_literal(std::string line, size_t index_start) {
       ResultStream result;
       Token str_token;
-      str_token.type = TokenType::literal;
-      str_token.name = Lexer::get_literal_name(Literal::str_literal);
+      str_token.type = TokenType::LITERAL;
+      str_token.name = Lexer::get_literal_name(Literal::STR_LITERAL);
       result.stream.push_back(str_token);
 
       // + 1 to skip the opening quote 
@@ -275,12 +275,12 @@ class Lexer {
         if (Lexer::is_marker(character)) {
           Marker marker = Lexer::get_marker(character);
 
-          if (marker == Marker::str_marker) {
+          if (marker == Marker::STR_MARKER) {
             result.index_end = i;
             return result;
           }
 
-          if (marker == Marker::dollar_sign && Lexer::is_next_char_alpha(line, i)) {
+          if (marker == Marker::DOLLAR_SIGN && Lexer::is_next_char_alpha(line, i)) {
             Token injection = Lexer::handle_str_injection(line, i);
             result.stream.push_back(injection);
           } 
@@ -323,7 +323,7 @@ class Lexer {
           Marker marker = Lexer::get_marker(character);
 
           switch (marker) {
-            case Marker::str_marker: {
+            case Marker::STR_MARKER: {
               ResultStream result = Lexer::lex_str_literal(line, i);
               stream.insert(stream.end(), result.stream.begin(), result.stream.end());
               i = result.index_end;
@@ -331,7 +331,7 @@ class Lexer {
             }
             default:
               Token token;
-              token.type = TokenType::marker;
+              token.type = TokenType::MARKER;
               token.value = std::string(1, character);
               token.name = Lexer::get_marker_name(marker);
               stream.push_back(token);
