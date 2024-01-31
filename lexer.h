@@ -5,19 +5,43 @@
 #include <vector>
 #include "utils.h"
 
+enum BuiltInType {
+  int_type,
+  str_type,
+  bool_type,
+};
+
+std::map<std::string, BuiltInType> BUILT_IN_TYPE_MAP = {
+  {"int", BuiltInType::int_type},
+  {"str", BuiltInType::str_type},
+  {"bool", BuiltInType::bool_type},
+};
+
+std::map<BuiltInType, std::string> BUILT_IN_TYPE_NAME_MAP = {
+  {BuiltInType::int_type, "Integer"},
+  {BuiltInType::str_type, "String"},
+  {BuiltInType::bool_type, "Boolean"},
+};
+
 enum Keyword {
+  fn_keyword,
   val_keyword,
   var_keyword,
+  return_keyword,
 };
 
 std::map<std::string, Keyword> KEYWORD_MAP = {
+  {"fn", Keyword::fn_keyword},
   {"val", Keyword::val_keyword},
   {"var", Keyword::var_keyword},
+  {"return", Keyword::return_keyword},
 };
 
 std::map<Keyword, std::string> KEYWORD_NAME_MAP = {
+  {Keyword::fn_keyword, "Function Keyword"},
   {Keyword::val_keyword, "Constant Keyword"},
   {Keyword::var_keyword, "Variable Keyword"},
+  {Keyword::return_keyword, "Return Keyword"},
 };
 
 enum Literal {
@@ -35,18 +59,37 @@ std::map<Literal, std::string> LITERAL_NAME_MAP = {
 enum Marker {
   equal_sign,
   dollar_sign,
-  str_marker
+  str_marker,
+  parenthesis_open,
+  parenthesis_close,
+  curly_brace_open,
+  curly_brace_close,
+  double_dot,
+  comma,
 };
 
 std::map<char, Marker> MARKER_MAP = {
   {'=', Marker::equal_sign},
   {'$', Marker::dollar_sign},
   {'"', Marker::str_marker},
+  {'(', Marker::parenthesis_open},
+  {')', Marker::parenthesis_close},
+  {'{', Marker::curly_brace_open},
+  {'}', Marker::curly_brace_close},
+  {':', Marker::double_dot},
+  {',', Marker::comma},
 };
 
 std::map<Marker, std::string> MARKER_NAME_MAP = {
   {Marker::equal_sign, "Equal Sign"},
   {Marker::dollar_sign, "String Injection"},
+  {Marker::str_marker, "String Marker"},
+  {Marker::parenthesis_open, "Parenthesis Open"},
+  {Marker::parenthesis_close, "Parenthesis Close"},
+  {Marker::curly_brace_open, "Curly Brace Open"},
+  {Marker::curly_brace_close, "Curly Brace Close"},
+  {Marker::double_dot, "Double Dot"},
+  {Marker::comma, "Comma"},
 };
 
 enum TokenType {
@@ -54,6 +97,7 @@ enum TokenType {
   keyword,
   literal,
   marker,
+  built_in_type
 };
 
 std::map<TokenType, std::string> TOKEN_TYPE_MAP = {
@@ -61,6 +105,7 @@ std::map<TokenType, std::string> TOKEN_TYPE_MAP = {
   {TokenType::keyword, "Keyword"},
   {TokenType::literal, "Literal"},
   {TokenType::marker, "Marker"},
+  {TokenType::built_in_type, "Built In Type"},
 };
 
 class Token {
@@ -92,6 +137,10 @@ class Lexer {
 
     static bool is_bool_literal(std::string buffer) {
       return buffer == "true" || buffer == "false";
+    }
+
+    static bool is_built_in_type(std::string buffer) {
+      return BUILT_IN_TYPE_MAP.count(buffer) > 0;
     }
 
     static bool is_keyword(std::string buffer) {
@@ -132,6 +181,11 @@ class Lexer {
       }
 
       return true;
+    }
+
+    static std::string get_built_in_type_name(std::string buffer) {
+      BuiltInType built_in_type = BUILT_IN_TYPE_MAP[buffer];
+      return BUILT_IN_TYPE_NAME_MAP[built_in_type];
     }
 
     static Keyword get_keyword(std::string buffer) {
@@ -177,6 +231,9 @@ class Lexer {
       } else if (Lexer::is_bool_literal(buffer)) {
         token.name = Lexer::get_literal_name(Literal::bool_literal);
         token.type = TokenType::literal;
+      } else if (Lexer::is_built_in_type(buffer)) {
+        token.name = Lexer::get_built_in_type_name(buffer);
+        token.type = TokenType::built_in_type;
       } else {
         token.name = TOKEN_TYPE_MAP[TokenType::identifier];
         token.type = TokenType::identifier;
