@@ -347,6 +347,17 @@ class Lexer {
 
       return stream;
     }
+
+    static std::vector<Token> lex_file(std::string file_name) {
+      std::vector<Token> stream;
+     
+      each_line(file_name, [&](std::string line) {
+        std::vector<Token> line_stream = Lexer::lex(line);
+        stream.insert(stream.end(), line_stream.begin(), line_stream.end());
+      });
+
+      return stream;
+    }
 };
 
 #endif

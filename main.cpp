@@ -1,9 +1,10 @@
 #include "lexer.h"
+#include "parser.h"
 #include "utils.h"
 
 int main() {
   println("Welcome to the Sigma Programming Language!");
-  println("Sigma REPL v0.0.1");
+  println("Sigma REPL v0.1.0");
   println("Type in Sigma code and press enter to lex it.");
   println("Type in exit!() to end the program");
   println("Type in file!() to lex main.sg");
@@ -12,12 +13,15 @@ int main() {
     std::string input = get_string(">>> ");
     if (input == "exit!()") break;
     if (input == "file!()") {
-      each_line("main.sg", [](std::string line) {
-        std::vector<Token> stream = Lexer::lex(line);
-        for (Token token : stream) {
-          token.print();
-        }
-      });
+      std::vector<Token> stream = Lexer::lex_file("main.sg");
+      for (Token token : stream) {
+        token.print();
+      }
+
+      println();
+      println("Parser Output:");
+      Statement statement = Parser::parse(stream);
+      statement.print();
 
       continue;
     } 
@@ -26,6 +30,11 @@ int main() {
     for (Token token : stream) {
       token.print();
     }
+
+    println();
+    println("Parser Output:");
+    Statement statement = Parser::parse(stream);
+    statement.print();
       
   } while (true);
 

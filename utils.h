@@ -13,6 +13,14 @@ std::string get_string(std::string prompt) {
 	return str;
 }
 
+std::string get_indentation(size_t indentation) {
+	std::string indent = "";
+	for (size_t i = 0; i < indentation; i++) {
+		indent += "  ";
+	}
+	return indent;
+}
+
 bool is_whitespace(char token);
 bool is_whitespace(std::string str);
 
