@@ -56,6 +56,12 @@ std::map<Literal, std::string> LITERAL_NAME_MAP = {
   {Literal::STR_LITERAL, "String Literal"},
 };
 
+std::map<std::string, std::string> LITERAL_TO_TYPE = {
+  {LITERAL_NAME_MAP[Literal::BOOL_LITERAL], "bool"},
+  {LITERAL_NAME_MAP[Literal::NUMERIC_LITERAL], "int"},
+  {LITERAL_NAME_MAP[Literal::STR_LITERAL], "str"},
+};
+
 enum class Marker {
   EQUAL_SIGN,
   DOLLAR_SIGN,

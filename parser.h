@@ -33,6 +33,12 @@ class Statement {
       }
     };
 
+    template <typename T>
+    struct ResultAny {
+      T node;
+      size_t index_end;
+    };
+
     StatementType kind;
     std::vector<std::unique_ptr<Statement>> children;
 
@@ -59,6 +65,144 @@ class Identifier : public Statement {
     std::string type;
     std::string value;
 
+  static ResultAny<std::string> get_name(std::vector<Token> stream, size_t index_start) {
+    ResultAny<std::string> result;
+
+    for (size_t i = index_start + 1; i < stream.size(); i++) {
+      Token token = stream[i];
+      
+      if (token.type != TokenType::IDENTIFIER) {
+        throw std::runtime_error("unexpected token in variable declaration");
+      }
+
+      result.node = token.value;
+      result.index_end = i;
+      return result;
+    }
+
+    throw std::runtime_error("expecting variable name");
+  }
+
+  static std::string get_type_from_literal(std::string name) {
+    return LITERAL_TO_TYPE[name];
+  }
+
+  static ResultAny<std::string> get_type(std::vector<Token> stream, size_t index_start) {
+    ResultAny<std::string> result;
+    size_t index = index_start;
+    bool has_type_marker = false;
+    bool has_assigment = false;
+
+    // checking for type marker or assigment 
+    for (size_t i = index_start + 1; i < stream.size(); i++) {
+      Token token = stream[i];
+      
+      if (token.type == TokenType::BUILT_IN_TYPE) {
+        throw std::runtime_error("expecting variable type marker (:) before type");
+      }
+
+      if (token.type == TokenType::MARKER) {
+        if (MARKER_NAME_MAP[Marker::DUOBLE_DOT] == token.name) {
+          index = i;
+          has_type_marker = true;
+          break;
+        } 
+
+        if (MARKER_NAME_MAP[Marker::EQUAL_SIGN] == token.name) {
+          index = i;
+          has_assigment = true;
+          break;
+        }
+
+        throw std::runtime_error("unexpected marker in variable declaration");
+      }
+    }
+
+    for (size_t i = index + 1; i < stream.size(); i++) {
+      Token token = stream[i];
+
+      if (token.type == TokenType::BUILT_IN_TYPE) {
+        if (has_type_marker == false) {
+          // val name type ...
+          throw std::runtime_error("expecting variable type marker (:) before type");
+        }
+
+        // val name: type ...
+        result.node = token.value;
+        result.index_end = i;
+        return result;
+      }
+
+      if (token.type == TokenType::LITERAL) {
+        if (has_assigment == false) {
+          // val name ... value
+          throw std::runtime_error("missing assigment in variable declaration");
+        }
+        
+        // val name ... = value
+        result.node = get_type_from_literal(token.name);
+        // - 1 so that get_literal starts at Token Literal
+        result.index_end = i - 1;
+        return result;
+      }
+    }
+
+    throw std::runtime_error("expecting variable type or value");
+  }
+
+  static ResultAny<std::string> get_literal(std::vector<Token> stream, size_t index_start) {
+    ResultAny<std::string> result;
+    size_t index = index_start;
+    bool has_assigment = false;
+
+    // checking for assigment marker
+    for (size_t i = index_start; i < stream.size(); i++) {
+      Token token = stream[i];
+      
+      if (token.type == TokenType::BUILT_IN_TYPE) {
+        continue;
+      }
+
+      if (
+        token.type != TokenType::MARKER
+        && MARKER_NAME_MAP[Marker::EQUAL_SIGN] != token.name
+      ) {
+        throw std::runtime_error("unexpected  token in variable declaration");
+      }
+
+      index = i;
+      has_assigment = true;
+      break;
+    }
+
+    if (has_assigment == false) {
+      throw std::runtime_error("missing assigment in variable declaration");
+    }
+
+    for (size_t i = index + 1; i < stream.size(); i++) {
+      Token token = stream[i];
+      
+      switch (token.type) {
+        case TokenType::MARKER: {
+          if (MARKER_NAME_MAP[Marker::EQUAL_SIGN] != token.name) {
+            throw std::runtime_error("unexpected marker in variable declaration");
+          }
+
+          break;
+        }
+        case TokenType::LITERAL: {
+          result.node = token.value;
+          result.index_end = i;
+          return result;
+        }
+        default:
+          throw std::runtime_error("expecting variable value");
+      }
+    }
+
+    throw std::runtime_error("expecting variable value");
+  }
+
   void print(size_t indentation = 0) override {
     std::string indent = get_indentation(indentation);
 
@@ -81,16 +225,9 @@ class Function : public Identifier {
       auto result = Result<Function>();
       result.node->type = "void";
 
-      for (size_t i = index_start + 1; i < stream.size(); i++) {
-        Token token = stream[i];
-
-        result.index_end = i;
-
-        if (token.type == TokenType::IDENTIFIER) {
-          result.node->name = token.value;
-          return result;
-        } 
-      }
+      ResultAny<std::string> name = get_name(stream, index_start);
+      result.node->name = name.node;
+      result.index_end = name.index_end;
 
       return result;
     }
@@ -98,7 +235,7 @@ class Function : public Identifier {
 
 class VariableDeclaration : public Identifier {
   private:
-    static StatementType get_type(const Token &keyword_token) {
+    static StatementType get_var_kind(const Token &keyword_token) {
       if (keyword_token.name == KEYWORD_NAME_MAP[Keyword::VAL_KEYWORD]) {
         return StatementType::CONSTANT_DECLARATION;
       } else if (keyword_token.name == KEYWORD_NAME_MAP[Keyword::VAR_KEYWORD]) {
@@ -111,28 +248,24 @@ class VariableDeclaration : public Identifier {
   public:
     static Result<VariableDeclaration> parse(std::vector<Token> stream, size_t index_start) {
       auto result = Result<VariableDeclaration>();
+      size_t index = index_start;
 
-      result.node->kind = get_type(stream[index_start]);
+      // val or var
+      result.node->kind = get_var_kind(stream[index_start]);
+      
+      ResultAny<std::string> name = get_name(stream, index_start);
+      index = name.index_end;
+      result.node->name = name.node;
+      
+      ResultAny<std::string> type = get_type(stream, index);
+      index = type.index_end;
+      result.node->type = type.node;
 
-      for (size_t i = index_start + 1; i < stream.size(); i++) {
-        Token token = stream[i];
+      ResultAny<std::string> literal = get_literal(stream, index);
+      index = literal.index_end;
+      result.node->value = literal.node;
 
-        result.index_end = i;
-
-        if (token.type == TokenType::IDENTIFIER) {
-          result.node->name = token.value;
-        }
-
-        if (token.type == TokenType::BUILT_IN_TYPE) {
-          result.node->type = token.value;
-        }
-
-        if (token.type == TokenType::LITERAL) {
-          result.node->value = token.value;
-          return result;
-        }
-      }
-
+      result.index_end = index;
       return result;
     }    
 };
