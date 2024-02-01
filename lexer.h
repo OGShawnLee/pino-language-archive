@@ -5,6 +5,30 @@
 #include <vector>
 #include "utils.h"
 
+enum class BynaryOperator {
+  ADDITION,
+  SUBTRACTION,
+  MULTIPLICATION,
+  DIVISION,
+  MODULUS,
+};
+
+std::map<BynaryOperator, std::string> BINARY_OPERATOR_NAME_MAP = {
+  {BynaryOperator::ADDITION, "Addition"},
+  {BynaryOperator::SUBTRACTION, "Subtraction"},
+  {BynaryOperator::MULTIPLICATION, "Multiplication"},
+  {BynaryOperator::DIVISION, "Division"},
+  {BynaryOperator::MODULUS, "Modulus"},
+};
+
+std::map<std::string, BynaryOperator> BINARY_OPERATOR_MAP = {
+  {"+", BynaryOperator::ADDITION},
+  {"-", BynaryOperator::SUBTRACTION},
+  {"*", BynaryOperator::MULTIPLICATION},
+  {"/", BynaryOperator::DIVISION},
+  {"%", BynaryOperator::MODULUS},
+};
+
 enum class BuiltInType {
   INT_TYPE,
   STR_TYPE,
@@ -72,6 +96,11 @@ enum class Marker {
   CURLY_BRACE_CLOSE,
   DUOBLE_DOT,
   COMMA,
+  PLUS,
+  MINUS,
+  ASTERISK,
+  SLASH,
+  PERCENT,
 };
 
 std::map<char, Marker> MARKER_MAP = {
@@ -84,6 +113,11 @@ std::map<char, Marker> MARKER_MAP = {
   {'}', Marker::CURLY_BRACE_CLOSE},
   {':', Marker::DUOBLE_DOT},
   {',', Marker::COMMA},
+  {'+', Marker::PLUS},
+  {'-', Marker::MINUS},
+  {'*', Marker::ASTERISK},
+  {'/', Marker::SLASH},
+  {'%', Marker::PERCENT},
 };
 
 std::map<Marker, std::string> MARKER_NAME_MAP = {
@@ -96,6 +130,11 @@ std::map<Marker, std::string> MARKER_NAME_MAP = {
   {Marker::CURLY_BRACE_CLOSE, "Curly Brace Close"},
   {Marker::DUOBLE_DOT, "Double Dot"},
   {Marker::COMMA, "Comma"},
+  {Marker::PLUS, "Plus"},
+  {Marker::MINUS, "Minus"},
+  {Marker::ASTERISK, "Asterisk"},
+  {Marker::SLASH, "Slash"},
+  {Marker::PERCENT, "Percent"},
 };
 
 enum class TokenType {
@@ -103,7 +142,8 @@ enum class TokenType {
   KEYWORD,
   LITERAL,
   MARKER,
-  BUILT_IN_TYPE
+  BUILT_IN_TYPE,
+  BINARY_OPERATOR
 };
 
 std::map<TokenType, std::string> TOKEN_TYPE_MAP = {
@@ -112,6 +152,7 @@ std::map<TokenType, std::string> TOKEN_TYPE_MAP = {
   {TokenType::LITERAL, "Literal"},
   {TokenType::MARKER, "Marker"},
   {TokenType::BUILT_IN_TYPE, "Built In Type"},
+  {TokenType::BINARY_OPERATOR, "Binary Operator"},
 };
 
 class Token {
@@ -143,6 +184,10 @@ class Lexer {
 
     static bool is_bool_literal(std::string buffer) {
       return buffer == "true" || buffer == "false";
+    }
+
+    static bool is_binary_operator(std::string buffer) {
+      return BINARY_OPERATOR_MAP.count(buffer) > 0;
     }
 
     static bool is_built_in_type(std::string buffer) {
@@ -187,6 +232,11 @@ class Lexer {
       }
 
       return true;
+    }
+
+    static std::string get_binary_operator_name(std::string buffer) {
+      BynaryOperator binary_operator = BINARY_OPERATOR_MAP[buffer];
+      return BINARY_OPERATOR_NAME_MAP[binary_operator];
     }
 
     static std::string get_built_in_type_name(std::string buffer) {
@@ -337,9 +387,16 @@ class Lexer {
             }
             default:
               Token token;
-              token.type = TokenType::MARKER;
               token.value = std::string(1, character);
-              token.name = Lexer::get_marker_name(marker);
+              
+              if (Lexer::is_binary_operator(token.value)) {
+                token.type = TokenType::BINARY_OPERATOR;
+                token.name = Lexer::get_binary_operator_name(token.value);
+              } else {
+                token.type = TokenType::MARKER;
+                token.name = Lexer::get_marker_name(marker);
+              }
+
               stream.push_back(token);
               break;
           }

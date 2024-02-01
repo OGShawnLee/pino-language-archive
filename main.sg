@@ -5,6 +5,8 @@ val is_human = true
 val country = "China"
 var message = "$name is $age years old and lives in $country"
 
+50 + 10 - 5 / 5 % 5
+
 is_married = true
 age = 220
 name = "John China"
