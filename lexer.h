@@ -73,18 +73,21 @@ enum class Literal {
   NUMERIC_LITERAL,
   BOOL_LITERAL,
   STR_LITERAL,
+  STR_LITERAL_WITH_INJECTION,
 };
 
 std::map<Literal, std::string> LITERAL_NAME_MAP = {
   {Literal::BOOL_LITERAL, "Boolean Literal"},
   {Literal::NUMERIC_LITERAL, "Numeric Literal"},
   {Literal::STR_LITERAL, "String Literal"},
+  {Literal::STR_LITERAL_WITH_INJECTION, "String Literal With Injection"},
 };
 
 std::map<std::string, std::string> LITERAL_TO_TYPE = {
   {LITERAL_NAME_MAP[Literal::BOOL_LITERAL], "bool"},
   {LITERAL_NAME_MAP[Literal::NUMERIC_LITERAL], "int"},
   {LITERAL_NAME_MAP[Literal::STR_LITERAL], "str"},
+  {LITERAL_NAME_MAP[Literal::STR_LITERAL_WITH_INJECTION], "str"},
 };
 
 enum class Marker {
@@ -330,6 +333,7 @@ class Lexer {
           if (marker == Marker::DOLLAR_SIGN && Lexer::is_next_char_alpha(line, i)) {
             Token injection = Lexer::handle_str_injection(line, i);
             result.stream.push_back(injection);
+            result.stream[0].name = Lexer::get_literal_name(Literal::STR_LITERAL_WITH_INJECTION);
           } 
         }
 
