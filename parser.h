@@ -217,7 +217,7 @@ class Function : public Identifier {
     }
 };
 
-class VariableDeclaration : public Identifier {
+class Variable : public Identifier {
   private:
     static StatementType get_var_kind(const Token &keyword_token) {
       if (keyword_token.name == KEYWORD_NAME_MAP[Keyword::VAL_KEYWORD]) {
@@ -230,8 +230,8 @@ class VariableDeclaration : public Identifier {
     }
 
   public:
-    static ResultPtr<VariableDeclaration> parse(std::vector<Token> stream, size_t index_start) {
-      auto result = ResultPtr<VariableDeclaration>();
+    static ResultPtr<Variable> parse(std::vector<Token> stream, size_t index_start) {
+      auto result = ResultPtr<Variable>();
       size_t index = index_start;
 
       // val or var
@@ -269,7 +269,7 @@ class Parser {
           switch (keyword) {
             case Keyword::VAL_KEYWORD:
             case Keyword::VAR_KEYWORD: {
-              auto result = VariableDeclaration::parse(stream, i);
+              auto result = Variable::parse(stream, i);
               node.children.push_back(std::move(result.ptr));
               i = result.index_end;
               break;
