@@ -25,6 +25,12 @@ class Statement {
   public:
     StatementType kind;
     std::vector<std::unique_ptr<Statement>> children;
+    std::string name; 
+    // not all statements have a name (e.g. programs, blocks, etc.)
+    std::string type; 
+    // not all statements have a type (e.g. function definitions, blocks, etc.)
+    std::string value; 
+    // not all statements have a value (e.g. function definitions)
 
     static std::string get_type_name(StatementType kind) {
       return STATEMENT_TYPE_NAME_MAP[kind];
@@ -43,13 +49,9 @@ class Statement {
     }
 };
 
-class Identifier : public Statement {
-  public:
-    std::string name;
-    std::string type;
-    std::string value;
-
-  static Result<std::string> get_name(std::vector<Token> stream, size_t index_start) {
+// Common utilities for anything that may have a name, type, and/or value
+namespace Entity {
+  Result<std::string> get_name(std::vector<Token> stream, size_t index_start) {
     Result<std::string> result;
 
     for (size_t i = index_start + 1; i < stream.size(); i++) {
@@ -67,11 +69,11 @@ class Identifier : public Statement {
     throw std::runtime_error("expecting variable name");
   }
 
-  static std::string get_type_from_literal(std::string name) {
+  std::string get_type_from_literal(std::string name) {
     return LITERAL_TO_TYPE[name];
   }
 
-  static Result<std::string> get_type(std::vector<Token> stream, size_t index_start) {
+  Result<std::string> get_type(std::vector<Token> stream, size_t index_start) {
     Result<std::string> result;
     size_t index = index_start;
     bool has_type_marker = false;
@@ -134,7 +136,7 @@ class Identifier : public Statement {
     throw std::runtime_error("expecting variable type or value");
   }
 
-  static Result<std::string> get_literal(std::vector<Token> stream, size_t index_start) {
+  Result<std::string> get_literal(std::vector<Token> stream, size_t index_start) {
     Result<std::string> result;
     size_t index = index_start;
     bool has_assigment = false;
@@ -186,38 +188,36 @@ class Identifier : public Statement {
 
     throw std::runtime_error("expecting variable value");
   }
-
-  void print(size_t indentation = 0) override {
-    std::string indent = get_indentation(indentation);
-
-    println(indent + this->get_type_name(this->kind) + " {");
-    println(indent + "  name: " + this->name);
-    println(indent + "  type: " + this->type);
-    println(indent + "  value: " + this->value);
-    println(indent + "}");
-  }
 };
 
-class Function : public Identifier {
+class Function : public Statement {
   public:
     Function() {
       this->kind = StatementType::FUNCTION_DEFINITION;
-      this->value = "NA";
     }
 
     static ResultPtr<Function> parse(std::vector<Token> stream, size_t index_start) {
       auto result = ResultPtr<Function>();
       result.ptr->type = "void";
 
-      Result<std::string> name = get_name(stream, index_start);
+      Result<std::string> name = Entity::get_name(stream, index_start);
       result.ptr->name = name.value;
       result.index_end = name.index_end;
 
       return result;
     }
+
+    void print(size_t indentation = 0) override {
+      std::string indent = get_indentation(indentation);
+
+      println(indent + this->get_type_name(this->kind) + " {");
+      println(indent + "  name: " + this->name);
+      println(indent + "  type: " + this->type);
+      println(indent + "}");
+    }
 };
 
-class Variable : public Identifier {
+class Variable : public Statement {
   private:
     static StatementType get_var_kind(const Token &keyword_token) {
       if (keyword_token.name == KEYWORD_NAME_MAP[Keyword::VAL_KEYWORD]) {
@@ -237,21 +237,31 @@ class Variable : public Identifier {
       // val or var
       result.ptr->kind = get_var_kind(stream[index_start]);
       
-      Result<std::string> name = get_name(stream, index_start);
+      Result<std::string> name = Entity::get_name(stream, index_start);
       index = name.index_end;
       result.ptr->name = name.value;
       
-      Result<std::string> type = get_type(stream, index);
+      Result<std::string> type = Entity::get_type(stream, index);
       index = type.index_end;
       result.ptr->type = type.value;
 
-      Result<std::string> literal = get_literal(stream, index);
+      Result<std::string> literal = Entity::get_literal(stream, index);
       index = literal.index_end;
       result.ptr->value = literal.value;
 
       result.index_end = index;
       return result;
     }    
+
+    void print(size_t indentation = 0) override {
+      std::string indent = get_indentation(indentation);
+
+      println(indent + this->get_type_name(this->kind) + " {");
+      println(indent + "  name: " + this->name);
+      println(indent + "  type: " + this->type);
+      println(indent + "  value: " + this->value);
+      println(indent + "}");
+    }
 };
 
 class Parser {
