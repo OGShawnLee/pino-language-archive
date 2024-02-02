@@ -5,6 +5,7 @@
 #include <memory>
 #include <iostream>
 #include "lexer.h"
+#include "types.h"
 
 enum class StatementType {
   PROGRAM,
@@ -22,23 +23,6 @@ std::map<StatementType, std::string> STATEMENT_TYPE_NAME_MAP = {
 
 class Statement {
   public:
-    template <typename T>
-    struct Result {
-      std::unique_ptr<T> node;
-      size_t index_end;
-
-      Result() {
-        this->node = std::make_unique<T>();
-        this->index_end = 0;
-      }
-    };
-
-    template <typename T>
-    struct ResultAny {
-      T node;
-      size_t index_end;
-    };
-
     StatementType kind;
     std::vector<std::unique_ptr<Statement>> children;
 
@@ -65,8 +49,8 @@ class Identifier : public Statement {
     std::string type;
     std::string value;
 
-  static ResultAny<std::string> get_name(std::vector<Token> stream, size_t index_start) {
-    ResultAny<std::string> result;
+  static Result<std::string> get_name(std::vector<Token> stream, size_t index_start) {
+    Result<std::string> result;
 
     for (size_t i = index_start + 1; i < stream.size(); i++) {
       Token token = stream[i];
@@ -75,7 +59,7 @@ class Identifier : public Statement {
         throw std::runtime_error("unexpected token in variable declaration");
       }
 
-      result.node = token.value;
+      result.value = token.value;
       result.index_end = i;
       return result;
     }
@@ -87,8 +71,8 @@ class Identifier : public Statement {
     return LITERAL_TO_TYPE[name];
   }
 
-  static ResultAny<std::string> get_type(std::vector<Token> stream, size_t index_start) {
-    ResultAny<std::string> result;
+  static Result<std::string> get_type(std::vector<Token> stream, size_t index_start) {
+    Result<std::string> result;
     size_t index = index_start;
     bool has_type_marker = false;
     bool has_assigment = false;
@@ -128,7 +112,7 @@ class Identifier : public Statement {
         }
 
         // val name: type ...
-        result.node = token.value;
+        result.value = token.value;
         result.index_end = i;
         return result;
       }
@@ -140,7 +124,7 @@ class Identifier : public Statement {
         }
         
         // val name ... = value
-        result.node = get_type_from_literal(token.name);
+        result.value = get_type_from_literal(token.name);
         // - 1 so that get_literal starts at Token Literal
         result.index_end = i - 1;
         return result;
@@ -150,8 +134,8 @@ class Identifier : public Statement {
     throw std::runtime_error("expecting variable type or value");
   }
 
-  static ResultAny<std::string> get_literal(std::vector<Token> stream, size_t index_start) {
-    ResultAny<std::string> result;
+  static Result<std::string> get_literal(std::vector<Token> stream, size_t index_start) {
+    Result<std::string> result;
     size_t index = index_start;
     bool has_assigment = false;
 
@@ -191,7 +175,7 @@ class Identifier : public Statement {
           break;
         }
         case TokenType::LITERAL: {
-          result.node = token.value;
+          result.value = token.value;
           result.index_end = i;
           return result;
         }
@@ -221,12 +205,12 @@ class Function : public Identifier {
       this->value = "NA";
     }
 
-    static Result<Function> parse(std::vector<Token> stream, size_t index_start) {
-      auto result = Result<Function>();
-      result.node->type = "void";
+    static ResultPtr<Function> parse(std::vector<Token> stream, size_t index_start) {
+      auto result = ResultPtr<Function>();
+      result.ptr->type = "void";
 
-      ResultAny<std::string> name = get_name(stream, index_start);
-      result.node->name = name.node;
+      Result<std::string> name = get_name(stream, index_start);
+      result.ptr->name = name.value;
       result.index_end = name.index_end;
 
       return result;
@@ -246,24 +230,24 @@ class VariableDeclaration : public Identifier {
     }
 
   public:
-    static Result<VariableDeclaration> parse(std::vector<Token> stream, size_t index_start) {
-      auto result = Result<VariableDeclaration>();
+    static ResultPtr<VariableDeclaration> parse(std::vector<Token> stream, size_t index_start) {
+      auto result = ResultPtr<VariableDeclaration>();
       size_t index = index_start;
 
       // val or var
-      result.node->kind = get_var_kind(stream[index_start]);
+      result.ptr->kind = get_var_kind(stream[index_start]);
       
-      ResultAny<std::string> name = get_name(stream, index_start);
+      Result<std::string> name = get_name(stream, index_start);
       index = name.index_end;
-      result.node->name = name.node;
+      result.ptr->name = name.value;
       
-      ResultAny<std::string> type = get_type(stream, index);
+      Result<std::string> type = get_type(stream, index);
       index = type.index_end;
-      result.node->type = type.node;
+      result.ptr->type = type.value;
 
-      ResultAny<std::string> literal = get_literal(stream, index);
+      Result<std::string> literal = get_literal(stream, index);
       index = literal.index_end;
-      result.node->value = literal.node;
+      result.ptr->value = literal.value;
 
       result.index_end = index;
       return result;
@@ -286,13 +270,13 @@ class Parser {
             case Keyword::VAL_KEYWORD:
             case Keyword::VAR_KEYWORD: {
               auto result = VariableDeclaration::parse(stream, i);
-              node.children.push_back(std::move(result.node));
+              node.children.push_back(std::move(result.ptr));
               i = result.index_end;
               break;
             }
             case Keyword::FN_KEYWORD: {
               auto result = Function::parse(stream, i);
-              node.children.push_back(std::move(result.node));
+              node.children.push_back(std::move(result.ptr));
               i = result.index_end;
               break;
             }

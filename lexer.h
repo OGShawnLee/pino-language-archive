@@ -4,6 +4,7 @@
 #include <map>
 #include <vector>
 #include "utils.h"
+#include "types.h"
 
 enum class BynaryOperator {
   ADDITION,
@@ -172,16 +173,6 @@ class Token {
 
 class Lexer {
   private:
-    struct Result {
-      Token token;
-      size_t index_end;
-    };
-
-    struct ResultStream {
-      std::vector<Token> stream;
-      size_t index_end;
-    };
-
     static bool is_bool_literal(std::string buffer) {
       return buffer == "true" || buffer == "false";
     }
@@ -317,8 +308,8 @@ class Lexer {
       return token;
     }
 
-    static ResultStream lex_str_literal(std::string line, size_t index_start) {
-      ResultStream result;
+    static ResultStream<Token> lex_str_literal(std::string line, size_t index_start) {
+      ResultStream<Token> result;
       Token str_token;
       str_token.type = TokenType::LITERAL;
       str_token.name = Lexer::get_literal_name(Literal::STR_LITERAL);
@@ -380,7 +371,7 @@ class Lexer {
 
           switch (marker) {
             case Marker::STR_MARKER: {
-              ResultStream result = Lexer::lex_str_literal(line, i);
+              ResultStream<Token> result = Lexer::lex_str_literal(line, i);
               stream.insert(stream.end(), result.stream.begin(), result.stream.end());
               i = result.index_end;
               break;
