@@ -23,7 +23,7 @@ std::map<StatementType, std::string> STATEMENT_NAME = {
 };
 
 // for some reason the token is corrupted if returned by reference
-Token get_next(
+Result<Token> get_next(
   std::vector<Token> stream,
   size_t index_start,
   // predicate to check if the token is valid
@@ -33,19 +33,22 @@ Token get_next(
   std::function<std::runtime_error(Token&, Token&)> handle_error,
   std::function<std::runtime_error(Token&)> handle_end_of_input_error
 ) {
-  Token &current_token = stream[index_start - 1];
-  if (index_start >= stream.size()) {
+  Token &current_token = stream[index_start];
+  if (index_start + 1 >= stream.size()) {
     throw handle_end_of_input_error(current_token);
   }
 
-  Token &next_token = stream[index_start];
+  Token &next_token = stream[index_start + 1];
   bool is_valid_token = predicate(next_token);
 
   if (is_valid_token == false) {
     throw handle_error(current_token, next_token);
   }
 
-  return next_token;
+  Result<Token> result;
+  result.value = next_token;
+  result.index_end = index_start + 1;
+  return result;
 }
 
 class Statement {
@@ -81,9 +84,9 @@ namespace Entity {
   Result<std::string> get_name(std::vector<Token> stream, size_t index_start) {
     Result<std::string> result;
 
-    Token identifier = get_next(
+    Result<Token> identifier = get_next(
       stream, 
-      index_start + 1, 
+      index_start, 
       [](Token &token) {
         return token.type == TokenType::IDENTIFIER;
       },
@@ -101,8 +104,8 @@ namespace Entity {
       }
     );
 
-    result.value = identifier.value;
-    result.index_end = index_start + 1;
+    result.value = identifier.value.value;
+    result.index_end = identifier.index_end;
     return result;
   }
 
@@ -118,9 +121,9 @@ namespace Entity {
     // if assigment marker, then get the value and infer the type
     // index_end must be the index before ?assignment marker 
 
-    Token marker = get_next(
+    Result<Token> marker = get_next(
       stream, 
-      index_start + 1, 
+      index_start, 
       [](Token &token) {
         return token.is_given_marker(Marker::DUOBLE_DOT, Marker::EQUAL_SIGN);
       },
@@ -139,10 +142,10 @@ namespace Entity {
     );
 
     // got type marker, get the type 
-    if (marker.is_given_marker(Marker::DUOBLE_DOT)) {
-      Token type = get_next(
+    if (marker.value.is_given_marker(Marker::DUOBLE_DOT)) {
+      Result<Token> type = get_next(
         stream, 
-        index_start + 2, 
+        marker.index_end, 
         [](Token &token) {
           return token.type == TokenType::BUILT_IN_TYPE;
         },
@@ -161,18 +164,19 @@ namespace Entity {
       );
 
       // index_start = identifier name token
-      // index_start + 1 = type marker
-      // index_start + 2 = type token
+      // marker.index_end = type marker
+      // type.index_end = type token (before assigment marker)
+      // next = ?assigment marker
 
-      result.value = type.value;
-      result.index_end = index_start + 2;
+      result.value = type.value.value;
+      result.index_end = type.index_end;
       return result;
     }
 
     // got assigment marker, get the value and infer the type
-    Token literal = get_next(
+    Result<Token> literal = get_next(
       stream, 
-      index_start + 2, 
+      marker.index_end, 
       [](Token &token) {
         return token.type == TokenType::LITERAL;
       },
@@ -190,22 +194,20 @@ namespace Entity {
       }
     );
 
-    // index_start = identifier name token
-    // index_start + 1 = assigment marker
+    // index_start = identifier name token (before assigment marker)
+    // next = ?assigment marker
 
-    result.value = get_type_from_literal(literal.name);
-    // aim to the assignment marker
+    result.value = get_type_from_literal(literal.value.name);
     result.index_end = index_start;
     return result;
   }
 
   Result<std::string> get_literal(std::vector<Token> stream, size_t index_start) {
     Result<std::string> result;
-    result.index_end = index_start;
     
-    Token marker = get_next(
+    Result<Token> marker = get_next(
       stream, 
-      index_start + 1, 
+      index_start, 
       [](Token &token) {
         return token.is_given_marker(Marker::EQUAL_SIGN);
       },
@@ -223,9 +225,9 @@ namespace Entity {
       }
     );
 
-    Token literal = get_next(
+    Result<Token> literal = get_next(
       stream, 
-      index_start + 2, 
+      marker.index_end, 
       [](Token &token) {
         return token.type == TokenType::LITERAL;
       },
@@ -243,8 +245,8 @@ namespace Entity {
       }
     );
 
-    result.value = literal.value;
-    result.index_end = index_start + 2;
+    result.value = literal.value.value;
+    result.index_end = literal.index_end;
     return result;
   }
 };
@@ -281,10 +283,9 @@ class Function : public Statement {
     }
 
     static Result<bool> has_open_parenthesis(std::vector<Token> stream, size_t index_start) {
-      get_next(
+      Result<Token> parenthesis = get_next(
         stream, 
-        // + 1 to skip the function name
-        index_start + 1, 
+        index_start, 
         [](Token &token) {
           return token.is_given_marker(Marker::OPEN_PARENTHESIS);
         },
@@ -304,15 +305,14 @@ class Function : public Statement {
 
       Result<bool> result;
       result.value = true;
-      result.index_end = index_start + 1;
+      result.index_end = parenthesis.index_end;
       return result;
     }
 
     static Result<bool> has_close_parenthesis(std::vector<Token> stream, size_t index_start) {
-      Token next = get_next(
+      Result<Token> parenthesis = get_next(
         stream, 
-        // + 1 to skip open parenthesis
-        index_start + 1, 
+        index_start, 
         [](Token &token) {
           if (token.type == TokenType::MARKER) {
             return token.is_given_marker(Marker::CLOSE_PARENTHESIS);
@@ -334,8 +334,8 @@ class Function : public Statement {
       );
 
       Result<bool> result;
-      result.value = next.is_given_marker(Marker::CLOSE_PARENTHESIS);
-      result.index_end = index_start + 1;
+      result.value = parenthesis.value.is_given_marker(Marker::CLOSE_PARENTHESIS);
+      result.index_end = parenthesis.index_end;
       return result;
     }
 
@@ -347,13 +347,14 @@ class Function : public Statement {
         Token token = stream[i];
         switch (token.type) {
           case TokenType::IDENTIFIER: {
+            // - 1 so that this fn next token gets this identifier token
             auto parameter = handle_parameter(stream, i - 1);
             result.stream.push_back(parameter.value);
             i = parameter.index_end;
 
-            Token token = get_next(
+            Result<Token> token = get_next(
               stream, 
-              i + 1, 
+              i, 
               [](Token &token) {
                 return token.is_given_marker(Marker::COMMA, Marker::CLOSE_PARENTHESIS);
               },
@@ -371,7 +372,7 @@ class Function : public Statement {
               }
             );
 
-            if (token.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
+            if (token.value.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
               result.index_end = i;
               return result;
             }
