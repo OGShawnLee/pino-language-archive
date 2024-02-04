@@ -12,7 +12,8 @@ enum class StatementType {
   PROGRAM,
   VARIABLE_DECLARATION,
   CONSTANT_DECLARATION,
-  FUNCTION_DEFINITION
+  FUNCTION_DEFINITION,
+  EXPRESSION,
 };
 
 std::map<StatementType, std::string> STATEMENT_NAME = {
@@ -20,6 +21,15 @@ std::map<StatementType, std::string> STATEMENT_NAME = {
   {StatementType::VARIABLE_DECLARATION, "Variable Declaration"},
   {StatementType::CONSTANT_DECLARATION, "Constant Declaration"},
   {StatementType::FUNCTION_DEFINITION, "Function Definition"},
+  {StatementType::EXPRESSION, "Expression"},
+};
+
+enum class ExpressionType {
+  FN_CALL,
+};
+
+std::map<ExpressionType, std::string> EXPRESSION_NAME = {
+  {ExpressionType::FN_CALL, "Function Call"},
 };
 
 // for some reason the token is corrupted if returned by reference
@@ -83,6 +93,12 @@ class Statement {
 namespace Entity {
   Result<std::string> get_name(std::vector<Token> stream, size_t index_start) {
     Result<std::string> result;
+
+    if (stream[index_start].type == TokenType::IDENTIFIER) {
+      result.value = stream[index_start].value;
+      result.index_end = index_start;
+      return result;
+    }
 
     Result<Token> identifier = get_next(
       stream, 
@@ -252,7 +268,7 @@ namespace Entity {
 };
 
 class Function : public Statement {  
-  private:
+  public:
     struct Parameter {
       std::string name;
       std::string type;
@@ -265,6 +281,83 @@ class Function : public Statement {
         println(indent + "}");
       }
     };
+
+  private:
+    static ResultStream<Parameter> parse_parameters(std::vector<Token> stream, size_t index_start) {
+      ResultStream<Parameter> result;
+      size_t index = index_start;
+
+      for (size_t i = index_start; i < stream.size(); i++) {
+        Token token = stream[i];
+        switch (token.type) {
+          case TokenType::IDENTIFIER: {
+            // - 1 so that this fn next token gets this identifier token
+            auto parameter = handle_parameter(stream, i - 1);
+            result.stream.push_back(parameter.value);
+            i = parameter.index_end;
+
+            Result<Token> marker = get_comma_or_close_parenthesis(stream, i);
+
+            if (marker.value.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
+              result.index_end = i;
+              return result;
+            }
+      
+            break;
+          }
+          case TokenType::MARKER: {
+            if (token.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
+              result.index_end = i;
+              return result;
+            } 
+            
+            if (token.is_given_marker(Marker::COMMA)) {
+              continue;
+            }
+
+            throw token.get_error_message(
+              "expecting close parenthesis", 
+              token.value
+            );
+          }
+          default:
+            throw token.get_error_message(
+              "expecting identifier or close parenthesis", 
+              token.value
+            );
+        }
+      }
+
+      throw stream[index_start].get_error_message(
+        "expecting close parenthesis", 
+        stream.back().value
+      );
+    } 
+
+  public:
+    std::vector<Parameter> parameters;
+
+    static Result<Token> get_comma_or_close_parenthesis(std::vector<Token> stream, size_t index_start) {
+      return get_next(
+        stream, 
+        index_start, 
+        [](Token &token) {
+          return token.is_given_marker(Marker::COMMA, Marker::CLOSE_PARENTHESIS);
+        },
+        [](Token &current_token, Token &next_token) {
+          return current_token.get_error_message(
+            "expecting comma or close parenthesis", 
+            next_token.value
+          );
+        },
+        [](Token &current_token) {
+          return current_token.get_error_message(
+            "expecting comma or close parenthesis", 
+            current_token.value + " (end of input)"
+          );
+        }
+      );
+    }
 
     static Result<Parameter> handle_parameter(std::vector<Token> stream, size_t index_start) {
       Result<Parameter> result;
@@ -339,77 +432,6 @@ class Function : public Statement {
       return result;
     }
 
-    static ResultStream<Parameter> parse_parameters(std::vector<Token> stream, size_t index_start) {
-      ResultStream<Parameter> result;
-      size_t index = index_start;
-
-      for (size_t i = index_start; i < stream.size(); i++) {
-        Token token = stream[i];
-        switch (token.type) {
-          case TokenType::IDENTIFIER: {
-            // - 1 so that this fn next token gets this identifier token
-            auto parameter = handle_parameter(stream, i - 1);
-            result.stream.push_back(parameter.value);
-            i = parameter.index_end;
-
-            Result<Token> token = get_next(
-              stream, 
-              i, 
-              [](Token &token) {
-                return token.is_given_marker(Marker::COMMA, Marker::CLOSE_PARENTHESIS);
-              },
-              [](Token &current_token, Token &next_token) {
-                return current_token.get_error_message(
-                  "expecting comma or close parenthesis", 
-                  next_token.value
-                );
-              },
-              [](Token &current_token) {
-                return current_token.get_error_message(
-                  "expecting comma or close parenthesis", 
-                  current_token.value + " (end of input)"
-                );
-              }
-            );
-
-            if (token.value.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
-              result.index_end = i;
-              return result;
-            }
-     
-            break;
-          }
-          case TokenType::MARKER: {
-            if (token.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
-              result.index_end = i;
-              return result;
-            }
-
-            if (token.is_given_marker(Marker::COMMA)) {
-              continue;
-            }
-
-            throw token.get_error_message(
-              "expecting close parenthesis", 
-              token.value
-            );
-          }
-          default:
-            throw token.get_error_message(
-              "expecting identifier or close parenthesis", 
-              token.value
-            );
-        }
-      }
-
-      throw stream[index_start].get_error_message(
-        "expecting close parenthesis", 
-        stream.back().value
-      );
-    } 
-
-  public:
-    std::vector<Parameter> parameters;
 
     Function() {
       this->kind = StatementType::FUNCTION_DEFINITION;
@@ -501,6 +523,167 @@ class Variable : public Statement {
     }
 };
 
+class Expression : public Statement {
+  public:
+    ExpressionType kind;
+
+    static std::string get_type_name(ExpressionType kind) {
+      return EXPRESSION_NAME[kind];
+    }
+};
+
+enum class ArgumentType {
+  LITERAL,
+  IDENTIFIER,
+};
+
+std::map<ArgumentType, std::string> ARGUMENT_NAME = {
+  {ArgumentType::LITERAL, "Literal"},
+  {ArgumentType::IDENTIFIER, "Identifier"},
+};
+
+struct Argument {
+  ArgumentType kind;
+  std::string value;
+
+  Argument(Token token) {
+    if (token.type == TokenType::LITERAL) {
+      this->kind = ArgumentType::LITERAL;
+      this->value = token.value;
+    } else if (token.type == TokenType::IDENTIFIER) {
+      this->kind = ArgumentType::IDENTIFIER;
+      this->value = token.value;
+    } else {
+      throw token.get_error_message(
+        "expecting literal or identifier", 
+        token.value
+      );
+    }
+  }
+
+  void print(size_t indentation = 0) {
+    std::string indent = get_indentation(indentation);
+    println(indent + ARGUMENT_NAME[this->kind] + " {");
+    println(indent + "  value: " + this->value);
+    println(indent + "}");    
+  }
+};
+
+class FunctionCall : public Expression {
+  private:
+    static ResultStream<Argument> parse_arguments(std::vector<Token> stream, size_t index_start) {
+      ResultStream<Argument> result;
+      size_t index = index_start;
+
+      // skip open parenthesis 
+      for (size_t i = index_start + 1; i < stream.size(); i++) {
+        Token token = stream[i];
+
+        switch (token.type) {
+          case TokenType::IDENTIFIER: {
+            result.stream.push_back(Argument(token));
+
+            Result<Token> marker = Function::get_comma_or_close_parenthesis(stream, i);
+            if (marker.value.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
+              result.index_end = i;
+              return result;
+            }
+
+            break;
+          }
+          case TokenType::LITERAL: {
+            result.stream.push_back(Argument(token));
+
+            Result<Token> marker = Function::get_comma_or_close_parenthesis(stream, i);
+            if (marker.value.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
+              result.index_end = i;
+              return result;
+            }
+
+            break;
+          }
+          case TokenType::MARKER: {
+            if (token.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
+              result.index_end = i;
+              return result;
+            }
+
+            if (token.is_given_marker(Marker::COMMA)) {
+              continue;
+            }
+
+            throw token.get_error_message(
+              "expecting close parenthesis", 
+              token.value
+            );
+          }
+          default:
+            throw token.get_error_message(
+              "expecting literal or close parenthesis", 
+              token.value
+            );
+        }
+      }
+
+      throw stream[index_start].get_error_message(
+        "expecting close parenthesis", 
+        stream.back().value
+      );
+    }
+
+  public:
+    std::string name;
+    std::vector<Argument> arguments;
+
+    FunctionCall() {
+      this->kind = ExpressionType::FN_CALL;
+    }
+
+    static bool is_fn_call(std::vector<Token> stream, size_t index_start) {
+      if (index_start + 1 >= stream.size()) {
+        return false;
+      }
+
+      if (stream[index_start].type != TokenType::IDENTIFIER) {
+        return false;
+      }
+
+      return stream[index_start + 1].is_given_marker(Marker::OPEN_PARENTHESIS);
+    }
+
+    static ResultPtr<FunctionCall> parse(std::vector<Token> stream, size_t index_start) {
+      auto result = ResultPtr<FunctionCall>();
+      size_t index = index_start;
+
+      Result<std::string> name = Entity::get_name(stream, index_start);
+      index = name.index_end;
+      result.ptr->name = name.value;
+
+      Result<bool> open_parenthesis = Function::has_open_parenthesis(stream, index);
+      index = open_parenthesis.index_end;
+
+      ResultStream<Argument> arguments = parse_arguments(stream, index);
+      result.ptr->arguments = arguments.stream;
+      index = arguments.index_end;
+
+      result.index_end = index;
+      return result;
+    }
+
+    void print(size_t indentation = 0) override {
+      std::string indent = get_indentation(indentation);
+
+      println(indent + this->get_type_name(this->kind) + " {");
+      println(indent + "  name: " + this->name);
+      println(indent + "  arguments: [");
+      for (Argument &argument : this->arguments) {
+        argument.print(indentation + 2);
+      }
+      println(indent + "  ]");
+      println(indent + "}");
+    }
+};
+
 class Parser {
   public:
     static Statement parse(std::vector<Token> stream) {
@@ -509,6 +692,15 @@ class Parser {
       
       for (size_t i = 0; i < stream.size(); i++) {
         Token token = stream[i];
+
+        if (token.type == TokenType::IDENTIFIER) {
+          if (FunctionCall::is_fn_call(stream, i)) {
+            auto result = FunctionCall::parse(stream, i);
+            node.children.push_back(std::move(result.ptr));
+            i = result.index_end;
+            continue;
+          } 
+        }
 
         if (token.type == TokenType::KEYWORD) {
           Keyword keyword = get_keyword(token.value);

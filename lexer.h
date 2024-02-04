@@ -287,9 +287,11 @@ class Lexer {
           }
 
           if (marker == Marker::DOLLAR_SIGN && Lexer::is_next_char_alpha(line, i)) {
-            Token injection = Lexer::handle_str_injection(line, i);
-            result.stream.push_back(injection);
-            result.stream[0].name = Lexer::get_literal_name(Literal::STR_LITERAL_WITH_INJECTION);
+            // TODO: HOLD UNIL STRING PARSING
+
+            // Token injection = Lexer::handle_str_injection(line, i);
+            // result.stream.push_back(injection);
+            // result.stream[0].name = Lexer::get_literal_name(Literal::STR_LITERAL_WITH_INJECTION);
           } 
         }
 
