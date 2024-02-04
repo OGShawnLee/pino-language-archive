@@ -181,13 +181,21 @@ class Token {
     TokenType type;
     std::string value;
     std::string name;
+    std::string line;
 
     void print() const {
       println("Token {");
       println("  type: " + TOKEN_NAME[type]);
       println("  value: " + value);
       println("  name: " + name);
+      println("  line: " + line);
       println("}");
+    }
+
+    std::runtime_error get_error_message(std::string message, std::string found) {
+      println("> error: " + message);
+      println(">>> found: " + found + " at line: " + line);
+      return std::runtime_error("parser error");
     }
 };
 
@@ -228,6 +236,7 @@ class Lexer {
 
     static Token handle_str_injection(std::string line, size_t index) {
       Token token;
+      token.line = line;
       token.type = TokenType::IDENTIFIER;
       token.name = MARKER_NAME[Marker::DOLLAR_SIGN];
 
@@ -248,6 +257,7 @@ class Lexer {
     static ResultStream<Token> lex_str_literal(std::string line, size_t index_start) {
       ResultStream<Token> result;
       Token str_token;
+      str_token.line = line;
       str_token.type = TokenType::LITERAL;
       str_token.name = Lexer::get_literal_name(Literal::STR_LITERAL);
       result.stream.push_back(str_token);
@@ -359,6 +369,7 @@ class Lexer {
           if (is_whitespace(buffer)) continue;
 
           Token token = Lexer::handle_buffer(buffer);
+          token.line = line;
           stream.push_back(token);
           buffer = "";
 
@@ -368,6 +379,7 @@ class Lexer {
         if (Lexer::is_marker(character)) {
           if (is_whitespace(buffer) == false) {
             Token token = Lexer::handle_buffer(buffer);
+            token.line = line;
             stream.push_back(token);
             buffer = "";
           } 
@@ -383,6 +395,7 @@ class Lexer {
             }
             default:
               Token token;
+              token.line = line;
               token.value = std::string(1, character);
               
               if (Lexer::is_binary_operator(token.value)) {

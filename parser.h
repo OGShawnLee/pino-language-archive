@@ -58,7 +58,10 @@ namespace Entity {
       Token token = stream[i];
       
       if (token.type != TokenType::IDENTIFIER) {
-        throw std::runtime_error("unexpected token in variable declaration");
+        throw token.get_error_message(
+          "expecting identifier name", 
+          token.value
+        );
       }
 
       result.value = token.value;
@@ -66,7 +69,10 @@ namespace Entity {
       return result;
     }
 
-    throw std::runtime_error("expecting variable name");
+    throw stream[index_start].get_error_message(
+      "expecting identifier name", 
+      stream[index_start].value
+    );
   }
 
   std::string get_type_from_literal(std::string name) {
@@ -84,7 +90,10 @@ namespace Entity {
       Token token = stream[i];
       
       if (token.type == TokenType::BUILT_IN_TYPE) {
-        throw std::runtime_error("expecting variable type marker (:) before type");
+        throw token.get_error_message(
+          "expecting identifier type marker (:) before type", 
+          token.value
+        );
       }
 
       if (token.type == TokenType::MARKER) {
@@ -100,7 +109,10 @@ namespace Entity {
           break;
         }
 
-        throw std::runtime_error("unexpected marker in variable declaration");
+        throw token.get_error_message(
+          "unexpected marker in identifier declaration", 
+          token.value
+        );
       }
     }
 
@@ -110,7 +122,10 @@ namespace Entity {
       if (token.type == TokenType::BUILT_IN_TYPE) {
         if (has_type_marker == false) {
           // val name type ...
-          throw std::runtime_error("expecting variable type marker (:) before type");
+          throw token.get_error_message(
+            "expecting identifier type marker (:) before type" , 
+            token.value
+          );
         }
 
         // val name: type ...
@@ -122,7 +137,10 @@ namespace Entity {
       if (token.type == TokenType::LITERAL) {
         if (has_assigment == false) {
           // val name ... value
-          throw std::runtime_error("missing assigment in variable declaration");
+          throw token.get_error_message(
+            "missing assigment in identifier declaration", 
+            token.value
+          );
         }
         
         // val name ... = value
@@ -133,7 +151,10 @@ namespace Entity {
       }
     }
 
-    throw std::runtime_error("expecting variable type or value");
+    throw stream[index_start].get_error_message(
+      "expecting identifier type or value", 
+      stream[index_start].value
+    );
   }
 
   Result<std::string> get_literal(std::vector<Token> stream, size_t index_start) {
@@ -153,7 +174,10 @@ namespace Entity {
         token.type != TokenType::MARKER
         && MARKER_NAME[Marker::EQUAL_SIGN] != token.name
       ) {
-        throw std::runtime_error("unexpected  token in variable declaration");
+        throw token.get_error_message(
+          "unexpected token in identifier declaration", 
+          token.value
+        );
       }
 
       index = i;
@@ -162,7 +186,10 @@ namespace Entity {
     }
 
     if (has_assigment == false) {
-      throw std::runtime_error("missing assigment in variable declaration");
+      throw stream[index_start].get_error_message(
+        "missing assigment in identifier declaration", 
+        stream[index_start].value
+      );
     }
 
     for (size_t i = index + 1; i < stream.size(); i++) {
@@ -171,7 +198,10 @@ namespace Entity {
       switch (token.type) {
         case TokenType::MARKER: {
           if (MARKER_NAME[Marker::EQUAL_SIGN] != token.name) {
-            throw std::runtime_error("unexpected marker in variable declaration");
+            throw token.get_error_message(
+              "unexpected marker in identifier declaration", 
+              token.value
+            );
           }
 
           break;
@@ -182,11 +212,17 @@ namespace Entity {
           return result;
         }
         default:
-          throw std::runtime_error("expecting variable value");
+          throw token.get_error_message(
+            "expecting identifier value", 
+            token.value
+          );
       }
     }
 
-    throw std::runtime_error("expecting variable value");
+    throw stream[index_start].get_error_message(
+      "expecting identifier value", 
+      stream[index_start].value
+    );
   }
 };
 
@@ -225,7 +261,7 @@ class Variable : public Statement {
       } else if (KEYWORD_KEY[token.value] == Keyword::VAR_KEYWORD) {
         return StatementType::VARIABLE_DECLARATION;
       } else {
-        throw std::runtime_error("expecting variable or constant declaration");
+        throw std::runtime_error("expecting identifier or constant declaration");
       }
     }
 
