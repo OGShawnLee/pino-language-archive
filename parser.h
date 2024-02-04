@@ -250,7 +250,166 @@ namespace Entity {
 };
 
 class Function : public Statement {  
+  private:
+    struct Parameter {
+      std::string name;
+      std::string type;
+
+      void print(size_t indentation = 0) {
+        std::string indent = get_indentation(indentation);
+        println(indent + "Parameter {");
+        println(indent + "  name: " + this->name);
+        println(indent + "  type: " + this->type);
+        println(indent + "}");
+      }
+    };
+
+    static Result<Parameter> handle_parameter(std::vector<Token> stream, size_t index_start) {
+      Result<Parameter> result;
+      size_t index = index_start;
+
+      Result<std::string> name = Entity::get_name(stream, index);
+      index = name.index_end;
+      result.value.name = name.value;
+
+      Result<std::string> type = Entity::get_type(stream, index);
+      index = type.index_end;
+      result.value.type = type.value;
+      
+      result.index_end = index;
+      return result;
+    }
+
+    static Result<bool> has_open_parenthesis(std::vector<Token> stream, size_t index_start) {
+      get_next(
+        stream, 
+        // + 1 to skip the function name
+        index_start + 1, 
+        [](Token &token) {
+          return token.is_given_marker(Marker::OPEN_PARENTHESIS);
+        },
+        [](Token &current_token, Token &next_token) {
+          return current_token.get_error_message(
+            "expecting open parenthesis before parameters", 
+            next_token.value
+          );
+        },
+        [](Token &current_token) {
+          return current_token.get_error_message(
+            "expecting open parenthesis", 
+            current_token.value + " (end of input)"
+          );
+        }
+      );
+
+      Result<bool> result;
+      result.value = true;
+      result.index_end = index_start + 1;
+      return result;
+    }
+
+    static Result<bool> has_close_parenthesis(std::vector<Token> stream, size_t index_start) {
+      Token next = get_next(
+        stream, 
+        // + 1 to skip open parenthesis
+        index_start + 1, 
+        [](Token &token) {
+          if (token.type == TokenType::MARKER) {
+            return token.is_given_marker(Marker::CLOSE_PARENTHESIS);
+          }
+          return token.type == TokenType::IDENTIFIER;
+        },
+        [](Token &current_token, Token &next_token) {
+          return current_token.get_error_message(
+            "expecting close parenthesis or parameter", 
+            next_token.value
+          );
+        },
+        [](Token &current_token) {
+          return current_token.get_error_message(
+            "expecting close parenthesis or paremeter", 
+            current_token.value + " (end of input)"
+          );
+        }
+      );
+
+      Result<bool> result;
+      result.value = next.is_given_marker(Marker::CLOSE_PARENTHESIS);
+      result.index_end = index_start + 1;
+      return result;
+    }
+
+    static ResultStream<Parameter> parse_parameters(std::vector<Token> stream, size_t index_start) {
+      ResultStream<Parameter> result;
+      size_t index = index_start;
+
+      for (size_t i = index_start; i < stream.size(); i++) {
+        Token token = stream[i];
+        switch (token.type) {
+          case TokenType::IDENTIFIER: {
+            auto parameter = handle_parameter(stream, i - 1);
+            result.stream.push_back(parameter.value);
+            i = parameter.index_end;
+
+            Token token = get_next(
+              stream, 
+              i + 1, 
+              [](Token &token) {
+                return token.is_given_marker(Marker::COMMA, Marker::CLOSE_PARENTHESIS);
+              },
+              [](Token &current_token, Token &next_token) {
+                return current_token.get_error_message(
+                  "expecting comma or close parenthesis", 
+                  next_token.value
+                );
+              },
+              [](Token &current_token) {
+                return current_token.get_error_message(
+                  "expecting comma or close parenthesis", 
+                  current_token.value + " (end of input)"
+                );
+              }
+            );
+
+            if (token.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
+              result.index_end = i;
+              return result;
+            }
+     
+            break;
+          }
+          case TokenType::MARKER: {
+            if (token.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
+              result.index_end = i;
+              return result;
+            }
+
+            if (token.is_given_marker(Marker::COMMA)) {
+              continue;
+            }
+
+            throw token.get_error_message(
+              "expecting close parenthesis", 
+              token.value
+            );
+          }
+          default:
+            throw token.get_error_message(
+              "expecting identifier or close parenthesis", 
+              token.value
+            );
+        }
+      }
+
+      throw stream[index_start].get_error_message(
+        "expecting close parenthesis", 
+        stream.back().value
+      );
+    } 
+
   public:
+    std::vector<Parameter> parameters;
+
     Function() {
       this->kind = StatementType::FUNCTION_DEFINITION;
     }
@@ -263,6 +422,20 @@ class Function : public Statement {
       result.ptr->name = name.value;
       result.index_end = name.index_end;
 
+      Result<bool> open_parenthesis = has_open_parenthesis(stream, result.index_end);      
+      result.index_end = open_parenthesis.index_end;
+
+      Result<bool> close_parenthesis = has_close_parenthesis(stream, result.index_end);
+      result.index_end = close_parenthesis.index_end;
+
+      if (close_parenthesis.value) {
+        return result;
+      }
+
+      ResultStream<Parameter> parameters = parse_parameters(stream, result.index_end);
+      result.ptr->parameters = parameters.stream;
+      result.index_end = parameters.index_end;
+
       return result;
     }
 
@@ -272,6 +445,10 @@ class Function : public Statement {
       println(indent + this->get_type_name(this->kind) + " {");
       println(indent + "  name: " + this->name);
       println(indent + "  type: " + this->type);
+      println(indent + "  parameters: [");
+      for (Parameter &parameter : this->parameters) {
+        parameter.print(indentation + 2);
+      }
       println(indent + "}");
     }
 };
