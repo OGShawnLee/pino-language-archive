@@ -1,6 +1,7 @@
 #ifndef PARSER_H
 #define PARSER_H
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <iostream>
@@ -20,6 +21,32 @@ std::map<StatementType, std::string> STATEMENT_NAME = {
   {StatementType::CONSTANT_DECLARATION, "Constant Declaration"},
   {StatementType::FUNCTION_DEFINITION, "Function Definition"},
 };
+
+// for some reason the token is corrupted if returned by reference
+Token get_next(
+  std::vector<Token> stream,
+  size_t index_start,
+  // predicate to check if the token is valid
+  std::function<bool(Token&)> predicate,
+  // function to get the error message
+  // params: current_token, next_token
+  std::function<std::runtime_error(Token&, Token&)> handle_error,
+  std::function<std::runtime_error(Token&)> handle_end_of_input_error
+) {
+  Token &current_token = stream[index_start - 1];
+  if (index_start >= stream.size()) {
+    throw handle_end_of_input_error(current_token);
+  }
+
+  Token &next_token = stream[index_start];
+  bool is_valid_token = predicate(next_token);
+
+  if (is_valid_token == false) {
+    throw handle_error(current_token, next_token);
+  }
+
+  return next_token;
+}
 
 class Statement {
   public:
@@ -54,25 +81,29 @@ namespace Entity {
   Result<std::string> get_name(std::vector<Token> stream, size_t index_start) {
     Result<std::string> result;
 
-    for (size_t i = index_start + 1; i < stream.size(); i++) {
-      Token token = stream[i];
-      
-      if (token.type != TokenType::IDENTIFIER) {
-        throw token.get_error_message(
+    Token identifier = get_next(
+      stream, 
+      index_start + 1, 
+      [](Token &token) {
+        return token.type == TokenType::IDENTIFIER;
+      },
+      [](Token &current_token, Token &next_token) {
+        return current_token.get_error_message(
           "expecting identifier name", 
-          token.value
+          next_token.value
+        );
+      },
+      [](Token &current_token) {
+        return current_token.get_error_message(
+          "expecting identifier name", 
+          current_token.value + " (end of input)"
         );
       }
-
-      result.value = token.value;
-      result.index_end = i;
-      return result;
-    }
-
-    throw stream[index_start].get_error_message(
-      "expecting identifier name", 
-      stream[index_start].value
     );
+
+    result.value = identifier.value;
+    result.index_end = index_start + 1;
+    return result;
   }
 
   std::string get_type_from_literal(std::string name) {
@@ -81,152 +112,144 @@ namespace Entity {
 
   Result<std::string> get_type(std::vector<Token> stream, size_t index_start) {
     Result<std::string> result;
-    size_t index = index_start;
-    bool has_type_marker = false;
-    bool has_assigment = false;
 
-    // checking for type marker or assigment 
-    for (size_t i = index_start + 1; i < stream.size(); i++) {
-      Token token = stream[i];
-      
-      if (token.type == TokenType::BUILT_IN_TYPE) {
-        throw token.get_error_message(
-          "expecting identifier type marker (:) before type", 
-          token.value
+    // checking for type marker or assigment marker
+    // if type marker, then get the type
+    // if assigment marker, then get the value and infer the type
+    // index_end must be the index before ?assignment marker 
+
+    Token marker = get_next(
+      stream, 
+      index_start + 1, 
+      [](Token &token) {
+        return token.is_given_marker(Marker::DUOBLE_DOT, Marker::EQUAL_SIGN);
+      },
+      [](Token &current_token, Token &next_token) {
+        return current_token.get_error_message(
+          "expecting type marker (:) before type or assigment (=) before value", 
+          next_token.value
+        );
+      },
+      [](Token &current_token) {
+        return current_token.get_error_message(
+          "expecting type marker (:) or assigment marker (=)", 
+          current_token.value + " (end of input)"
         );
       }
-
-      if (token.type == TokenType::MARKER) {
-        if (MARKER_NAME[Marker::DUOBLE_DOT] == token.name) {
-          index = i;
-          has_type_marker = true;
-          break;
-        } 
-
-        if (MARKER_NAME[Marker::EQUAL_SIGN] == token.name) {
-          index = i;
-          has_assigment = true;
-          break;
-        }
-
-        throw token.get_error_message(
-          "unexpected marker in identifier declaration", 
-          token.value
-        );
-      }
-    }
-
-    for (size_t i = index + 1; i < stream.size(); i++) {
-      Token token = stream[i];
-
-      if (token.type == TokenType::BUILT_IN_TYPE) {
-        if (has_type_marker == false) {
-          // val name type ...
-          throw token.get_error_message(
-            "expecting identifier type marker (:) before type" , 
-            token.value
-          );
-        }
-
-        // val name: type ...
-        result.value = token.value;
-        result.index_end = i;
-        return result;
-      }
-
-      if (token.type == TokenType::LITERAL) {
-        if (has_assigment == false) {
-          // val name ... value
-          throw token.get_error_message(
-            "missing assigment in identifier declaration", 
-            token.value
-          );
-        }
-        
-        // val name ... = value
-        result.value = get_type_from_literal(token.name);
-        // - 1 so that get_literal starts at Token Literal
-        result.index_end = i - 1;
-        return result;
-      }
-    }
-
-    throw stream[index_start].get_error_message(
-      "expecting identifier type or value", 
-      stream[index_start].value
     );
+
+    // got type marker, get the type 
+    if (marker.is_given_marker(Marker::DUOBLE_DOT)) {
+      Token type = get_next(
+        stream, 
+        index_start + 2, 
+        [](Token &token) {
+          return token.type == TokenType::BUILT_IN_TYPE;
+        },
+        [](Token &current_token, Token &next_token) {
+          return current_token.get_error_message(
+            "expecting identifier type", 
+            next_token.value
+          );
+        },
+        [](Token &current_token) {
+          return current_token.get_error_message(
+            "expecting identifier type", 
+            current_token.value + " (end of input)"
+          );
+        }
+      );
+
+      // index_start = identifier name token
+      // index_start + 1 = type marker
+      // index_start + 2 = type token
+
+      result.value = type.value;
+      result.index_end = index_start + 2;
+      return result;
+    }
+
+    // got assigment marker, get the value and infer the type
+    Token literal = get_next(
+      stream, 
+      index_start + 2, 
+      [](Token &token) {
+        return token.type == TokenType::LITERAL;
+      },
+      [](Token &current_token, Token &next_token) {
+        return current_token.get_error_message(
+          "expecting identifier value", 
+          next_token.value
+        );
+      },
+      [](Token &current_token) {
+        return current_token.get_error_message(
+          "expecting identifier value", 
+          current_token.value + " (end of input)"
+        );
+      }
+    );
+
+    // index_start = identifier name token
+    // index_start + 1 = assigment marker
+
+    result.value = get_type_from_literal(literal.name);
+    // aim to the assignment marker
+    result.index_end = index_start;
+    return result;
   }
 
   Result<std::string> get_literal(std::vector<Token> stream, size_t index_start) {
     Result<std::string> result;
-    size_t index = index_start;
-    bool has_assigment = false;
-
-    // checking for assigment marker
-    for (size_t i = index_start; i < stream.size(); i++) {
-      Token token = stream[i];
-      
-      if (token.type == TokenType::BUILT_IN_TYPE) {
-        continue;
-      }
-
-      if (
-        token.type != TokenType::MARKER
-        && MARKER_NAME[Marker::EQUAL_SIGN] != token.name
-      ) {
-        throw token.get_error_message(
-          "unexpected token in identifier declaration", 
-          token.value
+    result.index_end = index_start;
+    
+    Token marker = get_next(
+      stream, 
+      index_start + 1, 
+      [](Token &token) {
+        return token.is_given_marker(Marker::EQUAL_SIGN);
+      },
+      [](Token &current_token, Token &next_token) {
+        return current_token.get_error_message(
+          "expecting assigment marker (=) before value", 
+          next_token.value
+        );
+      },
+      [](Token &current_token) {
+        return current_token.get_error_message(
+          "expecting assigment marker (=)", 
+          current_token.value + " (end of input)"
         );
       }
-
-      index = i;
-      has_assigment = true;
-      break;
-    }
-
-    if (has_assigment == false) {
-      throw stream[index_start].get_error_message(
-        "missing assigment in identifier declaration", 
-        stream[index_start].value
-      );
-    }
-
-    for (size_t i = index + 1; i < stream.size(); i++) {
-      Token token = stream[i];
-      
-      switch (token.type) {
-        case TokenType::MARKER: {
-          if (MARKER_NAME[Marker::EQUAL_SIGN] != token.name) {
-            throw token.get_error_message(
-              "unexpected marker in identifier declaration", 
-              token.value
-            );
-          }
-
-          break;
-        }
-        case TokenType::LITERAL: {
-          result.value = token.value;
-          result.index_end = i;
-          return result;
-        }
-        default:
-          throw token.get_error_message(
-            "expecting identifier value", 
-            token.value
-          );
-      }
-    }
-
-    throw stream[index_start].get_error_message(
-      "expecting identifier value", 
-      stream[index_start].value
     );
+
+    Token literal = get_next(
+      stream, 
+      index_start + 2, 
+      [](Token &token) {
+        return token.type == TokenType::LITERAL;
+      },
+      [](Token &current_token, Token &next_token) {
+        return current_token.get_error_message(
+          "expecting identifier value", 
+          next_token.value
+        );
+      },
+      [](Token &current_token) {
+        return current_token.get_error_message(
+          "expecting identifier value", 
+          current_token.value + " (end of input)"
+        );
+      }
+    );
+
+    result.value = literal.value;
+    result.index_end = index_start + 2;
+    return result;
   }
 };
 
-class Function : public Statement {
+class Function : public Statement {  
   public:
     Function() {
       this->kind = StatementType::FUNCTION_DEFINITION;

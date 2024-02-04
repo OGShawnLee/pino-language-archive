@@ -150,6 +150,10 @@ std::map<Marker, std::string> MARKER_NAME = {
   {Marker::PERCENT, "Percent"},
 };
 
+Marker get_marker(std::string value) {
+	return MARKER_KEY.at(value[0]);
+}
+
 Marker get_marker(char character) {
 	return MARKER_KEY.at(character);
 }
@@ -196,6 +200,14 @@ class Token {
       println("> error: " + message);
       println(">>> found: " + found + " at line: " + line);
       return std::runtime_error("parser error");
+    }
+
+    bool is_given_marker(Marker marker) {
+      return type == TokenType::MARKER && get_marker(value[0]) == marker;
+    }
+
+    bool is_given_marker(Marker marker_a, Marker marker_b) {
+      return is_given_marker(marker_a) || is_given_marker(marker_b);
     }
 };
 
