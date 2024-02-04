@@ -14,7 +14,7 @@ enum class StatementType {
   FUNCTION_DEFINITION
 };
 
-std::map<StatementType, std::string> STATEMENT_TYPE_NAME_MAP = {
+std::map<StatementType, std::string> STATEMENT_NAME = {
   {StatementType::PROGRAM, "Program"},
   {StatementType::VARIABLE_DECLARATION, "Variable Declaration"},
   {StatementType::CONSTANT_DECLARATION, "Constant Declaration"},
@@ -33,7 +33,7 @@ class Statement {
     // not all statements have a value (e.g. function definitions)
 
     static std::string get_type_name(StatementType kind) {
-      return STATEMENT_TYPE_NAME_MAP[kind];
+      return STATEMENT_NAME[kind];
     }
 
     virtual void print(size_t indentation = 0) {
@@ -88,13 +88,13 @@ namespace Entity {
       }
 
       if (token.type == TokenType::MARKER) {
-        if (MARKER_NAME_MAP[Marker::DUOBLE_DOT] == token.name) {
+        if (MARKER_NAME[Marker::DUOBLE_DOT] == token.name) {
           index = i;
           has_type_marker = true;
           break;
         } 
 
-        if (MARKER_NAME_MAP[Marker::EQUAL_SIGN] == token.name) {
+        if (MARKER_NAME[Marker::EQUAL_SIGN] == token.name) {
           index = i;
           has_assigment = true;
           break;
@@ -151,7 +151,7 @@ namespace Entity {
 
       if (
         token.type != TokenType::MARKER
-        && MARKER_NAME_MAP[Marker::EQUAL_SIGN] != token.name
+        && MARKER_NAME[Marker::EQUAL_SIGN] != token.name
       ) {
         throw std::runtime_error("unexpected  token in variable declaration");
       }
@@ -170,7 +170,7 @@ namespace Entity {
       
       switch (token.type) {
         case TokenType::MARKER: {
-          if (MARKER_NAME_MAP[Marker::EQUAL_SIGN] != token.name) {
+          if (MARKER_NAME[Marker::EQUAL_SIGN] != token.name) {
             throw std::runtime_error("unexpected marker in variable declaration");
           }
 
@@ -219,10 +219,10 @@ class Function : public Statement {
 
 class Variable : public Statement {
   private:
-    static StatementType get_var_kind(const Token &keyword_token) {
-      if (keyword_token.name == KEYWORD_NAME_MAP[Keyword::VAL_KEYWORD]) {
+    static StatementType get_var_kind(const Token &token) {
+      if (KEYWORD_KEY[token.value] == Keyword::VAL_KEYWORD) {
         return StatementType::CONSTANT_DECLARATION;
-      } else if (keyword_token.name == KEYWORD_NAME_MAP[Keyword::VAR_KEYWORD]) {
+      } else if (KEYWORD_KEY[token.value] == Keyword::VAR_KEYWORD) {
         return StatementType::VARIABLE_DECLARATION;
       } else {
         throw std::runtime_error("expecting variable or constant declaration");
@@ -274,7 +274,7 @@ class Parser {
         Token token = stream[i];
 
         if (token.type == TokenType::KEYWORD) {
-          Keyword keyword = KEYWORD_MAP[token.value];
+          Keyword keyword = get_keyword(token.value);
           
           switch (keyword) {
             case Keyword::VAL_KEYWORD:
