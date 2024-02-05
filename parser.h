@@ -283,6 +283,41 @@ class Function : public Statement {
     };
 
   private:
+    static Result<std::string> get_return_type(std::vector<Token> stream, size_t index_start) {
+      Result<std::string> result;
+
+      Result<Token> marker = get_next(
+        stream, 
+        index_start, 
+        [](Token &token) {
+          return token.is_given_marker(Marker::DUOBLE_DOT, Marker::OPEN_CURLY_BRACE);
+        },
+        [](Token &current_token, Token &next_token) {
+          return current_token.get_error_message(
+            "expecting type marker (:) or open curly brace ({) after fn parameters",
+            next_token.value
+          );
+        },
+        [](Token &current_token) {
+          return current_token.get_error_message(
+            "expecting type marker (:) or open curly brace ({)",
+            current_token.value + " (end of input)"
+          );
+        }
+      );
+
+      if (marker.value.is_given_marker(Marker::DUOBLE_DOT)) {
+        Result<std::string> type = Entity::get_type(stream, marker.index_end - 1);
+        result.value = type.value;
+        result.index_end = type.index_end;
+        return result;
+      }
+
+      result.value = "void";
+      result.index_end = index_start;
+      return result;
+    }
+
     static ResultStream<Parameter> parse_parameters(std::vector<Token> stream, size_t index_start) {
       ResultStream<Parameter> result;
       size_t index = index_start;
@@ -299,7 +334,7 @@ class Function : public Statement {
             Result<Token> marker = get_comma_or_close_parenthesis(stream, i);
 
             if (marker.value.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
-              result.index_end = i;
+              result.index_end = marker.index_end;
               return result;
             }
       
@@ -307,7 +342,7 @@ class Function : public Statement {
           }
           case TokenType::MARKER: {
             if (token.is_given_marker(Marker::CLOSE_PARENTHESIS)) {
-              result.index_end = i;
+              result.index_end = i + 1;
               return result;
             } 
             
@@ -451,7 +486,11 @@ class Function : public Statement {
       Result<bool> close_parenthesis = has_close_parenthesis(stream, result.index_end);
       result.index_end = close_parenthesis.index_end;
 
+
       if (close_parenthesis.value) {
+        Result<std::string> return_type = get_return_type(stream, result.index_end);
+        result.ptr->type = return_type.value;
+        result.index_end = return_type.index_end;
         return result;
       }
 
@@ -459,6 +498,10 @@ class Function : public Statement {
       result.ptr->parameters = parameters.stream;
       result.index_end = parameters.index_end;
 
+      Result<std::string> return_type = get_return_type(stream, result.index_end);
+      result.ptr->type = return_type.value;
+      result.index_end = return_type.index_end;
+      
       return result;
     }
 

@@ -15,6 +15,10 @@ fn greet(name: str) {
   print("Hello, $name!")
 }
 
+fn addition(foo: int, bar: int): int {
+  return foo + bar
+}
+
 fn get_message(name: str, country: str, age: int): str {
   return "$name is $age years old and lives in $country"
 }

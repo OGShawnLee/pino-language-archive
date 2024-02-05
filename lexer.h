@@ -34,18 +34,21 @@ enum class BuiltInType {
   INT_TYPE,
   STR_TYPE,
   BOOL_TYPE,
+  VOID_TYPE,
 };
 
 std::map<std::string, BuiltInType> BUILT_IN_TYPE_KEY = {
   {"int", BuiltInType::INT_TYPE},
   {"str", BuiltInType::STR_TYPE},
   {"bool", BuiltInType::BOOL_TYPE},
+  {"void", BuiltInType::VOID_TYPE},
 };
 
 std::map<BuiltInType, std::string> BUILT_IN_TYPE_NAME = {
   {BuiltInType::INT_TYPE, "Integer"},
   {BuiltInType::STR_TYPE, "String"},
   {BuiltInType::BOOL_TYPE, "Boolean"},
+  {BuiltInType::VOID_TYPE, "Void"},
 };
 
 enum class Keyword {
