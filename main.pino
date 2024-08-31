@@ -1,0 +1,5 @@
+val name = "Shawn Lee"
+val country = "China"
+val children = 0
+val height = 1.95
+var is_married = false
