@@ -1,7 +1,27 @@
+#pragma once
+
 #include <functional>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <string>
+#include <vector>
+
+template <typename T>
+struct Peek {
+  T value;
+  size_t index;
+};
+
+template <typename T>
+struct PeekPtr {
+  std::unique_ptr<T> value;
+  size_t index;
+
+  PeekPtr() {
+    this->value = std::unique_ptr<T>(new T());
+  }
+};
 
 void each_line(const std::string &file_path, std::function<void(const std::string &)> callback) {
   std::ifstream file(file_path);
@@ -12,6 +32,23 @@ void each_line(const std::string &file_path, std::function<void(const std::strin
   }
 
   file.close();
+}
+
+template <typename T>
+Peek<T> peek(
+  const std::vector<T> &collection, 
+  const size_t &index,
+  const std::function<bool(const T&)> predicate
+) {
+  if (index + 1 >= collection.size()) {
+    throw "Unterminated Statement";
+  }
+
+  if (predicate(collection[index + 1])) {
+    return { collection[index + 1], index + 1 };
+  }
+
+  throw "Invalid Statement";
 }
 
 void println(const std::string &str) {

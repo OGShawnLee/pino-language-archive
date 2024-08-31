@@ -1,8 +1,8 @@
-#include "Lexer.h"
+#include "Parser.h"
 #include <stdio.h>
 
 int main() {
-  std::vector<Token> tokens = Lexer::tokenize_file("main.pino");
-  for (Token token : tokens) token.print();
+  Statement program = Parser::parse_file("main.pino");
+  program.print();
   return 0;
 }

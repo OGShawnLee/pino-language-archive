@@ -1,0 +1,28 @@
+#pragma once
+
+#include "Lexer.h"
+#include "memory"
+
+class Statement {
+  public:
+    enum class Type {
+      PROGRAM,
+      EXPRESSION,
+      VARIABLE_DECLARATION,
+      CONSTANT_DECLARATION,
+    };
+
+  protected:
+    Type type;
+    std::vector<std::unique_ptr<Statement>> children;
+    static const std::map<Type, std::string> TYPE_NAME_MAPPING;
+
+  public:  
+    Statement();
+
+    void add_child(std::unique_ptr<Statement> child);
+  
+    static PeekPtr<Statement> handle_keyword(const std::vector<Token> &tokens, size_t index);
+
+    virtual void print(size_t indent = 0) const;  
+};

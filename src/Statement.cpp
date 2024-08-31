@@ -1,0 +1,58 @@
+#pragma once
+
+#include "Statement.h"
+#include "Declaration.cpp"
+
+class Variable;
+
+const std::map<Statement::Type, std::string> Statement::TYPE_NAME_MAPPING = {
+  {Statement::Type::PROGRAM, "Program"},
+  {Statement::Type::EXPRESSION, "Expression"},
+  {Statement::Type::CONSTANT_DECLARATION, "Constant Declaration"},
+  {Statement::Type::VARIABLE_DECLARATION, "Variable Declaration"},
+};
+
+Statement::Statement() {
+  type = Type::PROGRAM;
+}
+
+void Statement::add_child(std::unique_ptr<Statement> child) {
+  children.push_back(std::move(child));
+}
+
+PeekPtr<Statement> Statement::handle_keyword(const std::vector<Token> &tokens, size_t index) {  
+  Token::Keyword keyword = tokens[index].get_keyword();
+  PeekPtr<Statement> statement;
+;
+  switch (keyword) {
+    case Token::Keyword::CONSTANT: {
+      PeekPtr<Constant> declaration = Constant::build(tokens, index);
+      statement.index = declaration.index;
+      statement.value = std::move(declaration.value);
+      return statement;
+    }
+    case Token::Keyword::VARIABLE: {
+      PeekPtr<Variable> declaration = Variable::build(tokens, index);
+      statement.index = declaration.index;
+      statement.value = std::move(declaration.value);
+      return statement;
+    }
+  }
+
+  return statement;
+}
+
+void Statement::print(size_t indent) const {
+  std::string indentation(indent, ' ');
+  println(indentation + TYPE_NAME_MAPPING.at(type) + " {");
+  
+  if (children.size() > 0) {
+    println(indentation + "  children: [");
+    for (const std::unique_ptr<Statement> &child : children) {
+      child->print(indent + 4);
+    }
+    println(indentation + "  ]");
+  }
+
+  println(indentation + "}");
+}

@@ -1,16 +1,12 @@
+#pragma once
+
+#include "Common.h"
 #include <algorithm>
 #include <functional>
 #include <map>
 #include <iostream>
 #include <string>
 #include <vector>
-#include "Common.h"
-
-template <typename T>
-struct Peek {
-  T value;
-  size_t jump_to;
-};
 
 class Token {
   public:
@@ -103,6 +99,18 @@ class Token {
       return MARKER_MAPPING.at(value[0]);
     }
 
+    Operator get_operator() const {
+      return OPERATOR_MAPPING.at(value);
+    }
+
+    Type get_type() const {
+      return type;
+    }
+
+    std::string get_value() const {
+      return value;
+    }
+
     static bool is_boolean_literal(const std::string &str) {
       return str == "true" || str == "false";
     }
@@ -153,8 +161,8 @@ class Token {
 };
 
 const std::map<std::string, Token::Keyword> Token::KEYWORD_MAPPING  = {
-  {"var", Token::Keyword::VARIABLE},
   {"val", Token::Keyword::CONSTANT},
+  {"var", Token::Keyword::VARIABLE},
   {"fn", Token::Keyword::FUNCTION},
   {"return", Token::Keyword::RETURN},
   {"match", Token::Keyword::MATCH},
@@ -261,7 +269,7 @@ class Lexer {
             case Token::Marker::STRING_QUOTE: {
               Peek<Token> peek = handle_str_literal(line, i);
               collection.push_back(peek.value);
-              i = peek.jump_to;
+              i = peek.index;
               buffer = "";
               continue;
             }
