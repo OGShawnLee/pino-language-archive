@@ -1,0 +1,31 @@
+val name = "Shawn Lee"
+val country = "China"
+val children = 0
+val height = 2.24
+val is_married = false
+
+fn greet(name str, country str, is_married bool) {
+  println("Hello " + name)
+  println("You live in " + country)
+
+  if is_married {
+    println("You are married")
+  } else {
+    println("You are not married")
+  }
+}
+
+struct Person {
+  name str
+  country str
+  children int
+  height float
+  is_married bool
+}
+
+enum Figure {
+  SQUARE
+  RECTANGLE
+  CIRCLE
+  TRIANGLE
+}
