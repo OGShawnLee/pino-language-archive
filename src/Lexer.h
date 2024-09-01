@@ -155,6 +155,14 @@ class Token {
       });
     }
 
+    bool is_given_marker(Marker marker) const {
+      return type == Type::MARKER && get_marker() == marker;
+    }
+
+    bool is_given_type(Type type) const {
+      return this->type == type;
+    }
+
     void print() const {
       printf("  %s { %s }\n", TYPE_NAME_MAPPING.at(type).c_str(), value.c_str());
     }
@@ -256,6 +264,11 @@ class Lexer {
         }
 
         if (Token::is_operator(std::string(1, character))) {
+          
+          if (not Token::is_whitespace(buffer)) {
+            collection.push_back(Token::from_buffer(buffer));
+          }
+
           Token token = Token(Token::Type::OPERATOR, std::string(1, character));
           collection.push_back(token);
           buffer = "";
@@ -264,6 +277,10 @@ class Lexer {
 
         if (Token::is_marker(character)) {
           Token token = Token(Token::Type::MARKER, std::string(1, character));
+
+          if (not Token::is_whitespace(buffer)) {
+            collection.push_back(Token::from_buffer(buffer));
+          }
 
           switch (token.get_marker()) {
             case Token::Marker::STRING_QUOTE: {
