@@ -2,6 +2,7 @@
 
 #include "Common.h"
 #include "Statement.cpp"
+#include "Expression.cpp"
 
 class Parser {
   public: 
@@ -15,6 +16,12 @@ class Parser {
         switch (token.get_type()) {
           case Token::Type::KEYWORD: {
             PeekPtr<Statement> node = Statement::handle_keyword(tokens, i);
+            program.push_back(std::move(node.value));
+            i = node.index;
+          } break;
+          case Token::Type::LITERAL: 
+          case Token::Type::IDENTIFIER: {
+            PeekPtr<Expression> node = Expression::build(tokens, i);
             program.push_back(std::move(node.value));
             i = node.index;
           } break;
