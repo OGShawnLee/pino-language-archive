@@ -41,14 +41,14 @@ Peek<T> peek(
   const std::function<bool(const T&)> predicate
 ) {
   if (index + 1 >= collection.size()) {
-    throw "Unterminated Statement";
+    throw std::runtime_error("Unterminated Statement");
   }
 
   if (predicate(collection[index + 1])) {
     return { collection[index + 1], index + 1 };
   }
 
-  throw "Invalid Statement";
+  throw std::runtime_error("Invalid Statement");
 }
 
 void println(const std::string &str) {

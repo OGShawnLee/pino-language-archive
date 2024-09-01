@@ -234,7 +234,7 @@ class Lexer {
       buffer += character;
     }
 
-    throw "Unterminated String Literal";
+    throw std::runtime_error("Unterminated String Literal");
   }
 
   public:
