@@ -1,3 +1,12 @@
+struct Country { name str, continent str }
+struct Person {
+  name str
+  country Country
+  children int
+  height float
+  is_married bool
+}
+
 val name = "Shawn Lee"
 val country = "China"
 val children = 0

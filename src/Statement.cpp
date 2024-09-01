@@ -37,6 +37,12 @@ PeekPtr<Statement> Statement::handle_keyword(const std::vector<Token> &tokens, s
       statement.value = std::move(declaration.value);
       return statement;
     }
+    case Token::Keyword::STRUCT: {
+      PeekPtr<Struct> declaration = Struct::build(tokens, index);
+      statement.index = declaration.index;
+      statement.value = std::move(declaration.value);
+      return statement;
+    }
   }
 
   return statement;

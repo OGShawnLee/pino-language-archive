@@ -31,3 +31,32 @@ class Variable : public Statement {
 
     void print(size_t indent = 0) const override;
 };
+
+class Field : public Statement {
+  std::string name;
+  std::string typing;
+  
+  public:
+    Field();
+
+    Field& set_name(std::string name);
+    Field& set_typing(std::string typing);
+
+    static PeekPtr<Field> build(const std::vector<Token> &tokens, size_t index);
+
+    void print(size_t indent = 0) const override;
+};
+
+class Struct : public Statement {
+  std::string name;
+  std::vector<std::unique_ptr<Field>> fields;
+
+  public:
+    Struct();
+
+    void set_name(std::string name);
+
+    static PeekPtr<Struct> build(const std::vector<Token> &tokens, size_t index);
+
+    void print(size_t indent = 0) const override;
+};

@@ -13,3 +13,17 @@ var is_married = false
 val planet = "Earth"
 val pi = 3.1416
 ```
+
+## Structs
+Structs are declared using the **struct** keyword followed by their name. Fields of a struct are composed of an identifier followed by its type separated by whitespace. **Using commas to separate fields is optional** as whitespace is enough.
+
+```
+struct Country { name str, continent str }
+struct Person {
+  name str
+  country Country
+  children int
+  height float
+  is_married bool
+}
+```

@@ -38,12 +38,26 @@ class Parser {
       std::vector<Token> tokens = Lexer::tokenize_file(file_path);
       Statement program;
 
-      each_line(file_path, [&](const std::string &line) {
-        std::vector<std::unique_ptr<Statement>> statement = parse_line(line);
-        for (std::unique_ptr<Statement> &child : statement) {
-          program.add_child(std::move(child));
+      for (size_t i = 0; i < tokens.size(); i++) {
+        Token token = tokens[i];
+
+        switch (token.get_type()) {
+          case Token::Type::KEYWORD: {
+            PeekPtr<Statement> node = Statement::handle_keyword(tokens, i);
+            program.add_child(std::move(node.value));
+            i = node.index;
+          } break;
+          case Token::Type::LITERAL: 
+          case Token::Type::IDENTIFIER: {
+            PeekPtr<Expression> node = Expression::build(tokens, i);
+            program.add_child(std::move(node.value));
+            i = node.index;
+          } break;
+          default:
+            println("Unhandled Token Type");
+            break;
         }
-      });
+      }
 
       return program;
     }

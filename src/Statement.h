@@ -10,6 +10,8 @@ class Statement {
       EXPRESSION,
       VARIABLE_DECLARATION,
       CONSTANT_DECLARATION,
+      FIELD_DECLARATION,
+      STRUCT_DECLARATION,
     };
 
   protected:

@@ -37,6 +37,18 @@ void each_line(const std::string &file_path, std::function<void(const std::strin
 template <typename T>
 Peek<T> peek(
   const std::vector<T> &collection, 
+  const size_t &index
+) {
+  if (index + 1 >= collection.size()) {
+    throw std::runtime_error("Unterminated Statement");
+  }
+
+  return { collection[index + 1], index + 1 };
+}
+
+template <typename T>
+Peek<T> peek(
+  const std::vector<T> &collection, 
   const size_t &index,
   const std::function<bool(const T&)> predicate
 ) {
