@@ -8,6 +8,7 @@ class Statement {
     enum class Type {
       PROGRAM,
       EXPRESSION,
+      FUNCTION_DECLARATION,
       VARIABLE_DECLARATION,
       CONSTANT_DECLARATION,
       FIELD_DECLARATION,

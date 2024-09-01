@@ -23,6 +23,16 @@ struct PeekPtr {
   }
 };
 
+template <typename T>
+struct PeekPtrVector {
+  std::vector<std::unique_ptr<T>> value;
+  size_t index;
+
+  PeekPtrVector() {
+    this->value = std::vector<std::unique_ptr<T>>();
+  }
+};
+
 void each_line(const std::string &file_path, std::function<void(const std::string &)> callback) {
   std::ifstream file(file_path);
   std::string line;

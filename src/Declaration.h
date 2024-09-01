@@ -60,3 +60,19 @@ class Struct : public Statement {
 
     void print(size_t indent = 0) const override;
 };
+
+class Function : public Statement {
+  std::string name;
+  std::vector<std::unique_ptr<Field>> parameters;
+
+  static PeekPtrVector<Field> parse_parameters(const std::vector<Token> &tokens, size_t index);
+
+  public:
+    Function();
+
+    void set_name(std::string name);
+
+    static PeekPtr<Function> build(const std::vector<Token> &tokens, size_t index);
+
+    void print(size_t indent = 0) const override;
+};

@@ -25,6 +25,12 @@ PeekPtr<Statement> Statement::handle_keyword(const std::vector<Token> &tokens, s
   PeekPtr<Statement> statement;
 ;
   switch (keyword) {
+    case Token::Keyword::FUNCTION: {
+      PeekPtr<Function> declaration = Function::build(tokens, index);
+      statement.index = declaration.index;
+      statement.value = std::move(declaration.value);
+      return statement;
+    }
     case Token::Keyword::CONSTANT: {
       PeekPtr<Constant> declaration = Constant::build(tokens, index);
       statement.index = declaration.index;

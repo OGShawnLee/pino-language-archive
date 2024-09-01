@@ -14,11 +14,28 @@ val planet = "Earth"
 val pi = 3.1416
 ```
 
+## Functions
+Functions are declared using the **fn** keyword. Parameters are declared by providing their name followed by their type. **Using commas to separate parameters are optional** and **parenthesis are optional if the function does not have parameters**.
+
+```
+fn print {}
+
+fn greet(name str, from str) {}
+
+fn get_message(
+  name str
+  country str
+  children int
+  is_married bool
+) {}
+```
+
 ## Structs
 Structs are declared using the **struct** keyword followed by their name. Fields of a struct are composed of an identifier followed by its type separated by whitespace. **Using commas to separate fields is optional** as whitespace is enough.
 
 ```
 struct Country { name str, continent str }
+
 struct Person {
   name str
   country Country
