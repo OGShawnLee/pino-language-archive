@@ -45,6 +45,19 @@ void each_line(const std::string &file_path, std::function<void(const std::strin
 }
 
 template <typename T>
+bool is_next(
+  const std::vector<T> &collection, 
+  const size_t &index, 
+  const std::function<bool(const T&)> predicate
+) {
+  if (index + 1 >= collection.size()) {
+    return false;
+  }
+
+  return predicate(collection[index + 1]);
+}
+
+template <typename T>
 Peek<T> peek(
   const std::vector<T> &collection, 
   const size_t &index

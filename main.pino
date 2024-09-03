@@ -12,6 +12,7 @@ fn get_message(
   country str
   is_married bool
 ) {}
+fn get_str(prompt str) {}
 fn greet(name str, from str) {}
 fn call {}
 
@@ -23,9 +24,19 @@ val height = 1.95
 var is_married = false
 var full_name = name
 
+get_message(
+  get_str("Please enter your name?")
+  country
+  is_married
+)
+greet("John China", "United Kingdom")
+call()
+
 is_married
 height
 "Shawn Lee"
 12
 123.23
 false
+
+println("Hello from Pino")

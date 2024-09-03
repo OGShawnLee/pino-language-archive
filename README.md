@@ -17,6 +17,8 @@ val pi = 3.1416
 ## Functions
 Functions are declared using the **fn** keyword. Parameters are declared by providing their name followed by their type. **Using commas to separate parameters are optional** and **parenthesis are optional if the function does not have parameters**.
 
+When calling a function, commas are optional as well.
+
 ```
 fn print {}
 
@@ -28,6 +30,14 @@ fn get_message(
   children int
   is_married bool
 ) {}
+
+greet("Shawn Lee", "China")
+get_message(
+  "Shawn Lee"
+  "China"
+  0
+  false
+)
 ```
 
 ## Structs
