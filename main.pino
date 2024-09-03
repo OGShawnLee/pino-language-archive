@@ -13,6 +13,7 @@ fn get_message(
   is_married bool
 ) {}
 fn greet(name str, from str) {}
+fn call {}
 
 val name = "Shawn Lee"
 val country = "China"

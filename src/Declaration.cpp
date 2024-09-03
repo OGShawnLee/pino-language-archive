@@ -178,15 +178,23 @@ void Function::set_name(std::string name) {
   this->name = name;
 }
 
-PeekPtrVector<Field> Function::parse_parameters(const std::vector<Token> &tokens, size_t index) {
-  PeekPtrVector<Field> parameters;
+size_t Function::handle_parameters(const std::vector<Token> &tokens, size_t index) {
+  Peek<Token> marker = peek<Token>(tokens, index);
+
+  if (marker.value.is_given_marker(Token::Marker::CURLY_OPEN)) {
+    return index;
+  }
 
   for (size_t i = index + 1; i < tokens.size(); i++) {
     Token current = tokens[i];
 
     if (current.is_given_marker(Token::Marker::PARENTHESIS_CLOSE)) {
-      parameters.index = i;
-      return parameters;
+
+      if (parameters.size() == 0) {
+        printf("  -- Format: Function '%s' has no parameters, consider removing parenthesis.\n", name.c_str());  
+      }
+
+      return i;
     }
 
     if (current.is_given_marker(Token::Marker::COMMA)) {
@@ -195,7 +203,7 @@ PeekPtrVector<Field> Function::parse_parameters(const std::vector<Token> &tokens
 
     if (current.get_type() == Token::Type::IDENTIFIER) {
       PeekPtr<Field> parameter = Field::build(tokens, i - 1);
-      parameters.value.push_back(std::move(parameter.value));
+      parameters.push_back(std::move(parameter.value));
       i = parameter.index;
       continue;
     }
@@ -211,32 +219,11 @@ PeekPtr<Function> Function::build(const std::vector<Token> &tokens, size_t index
   Peek<Token> name = peek<Token>(tokens, index, [](const Token &token) {
     return token.is_given_type(Token::Type::IDENTIFIER);
   });
-  Peek<Token> next = peek<Token>(tokens, name.index);
 
   element.value->set_name(name.value.get_value());
-  element.index = next.index;
-
-  if (next.value.is_given_marker(Token::Marker::CURLY_OPEN)) {
-    Peek<Token> brace_close = peek<Token>(tokens, next.index, [](const Token &token) {
-      return token.is_given_marker(Token::Marker::CURLY_CLOSE);
-    });
-
-    element.index = brace_close.index;
-    return element;
-  }
-
-  if (next.value.is_given_marker(Token::Marker::PARENTHESIS_OPEN)) {
-    PeekPtrVector<Field> parameters = parse_parameters(tokens, element.index);
-
-    if (parameters.value.size() == 0) {
-      printf("  -- Format: Function '%s' has no parameters, consider removing parenthesis.\n", element.value->name.c_str());
-    }
-
-    element.index = parameters.index;
-    element.value->parameters = std::move(parameters.value);
-  }
-
-  Peek<Token> brace_open = peek<Token>(tokens, element.index, [](const Token &token) {
+  
+  size_t next_index = element.value->handle_parameters(tokens, name.index);
+  Peek<Token> brace_open = peek<Token>(tokens, next_index, [](const Token &token) {
     return token.is_given_marker(Token::Marker::CURLY_OPEN);
   });
   Peek<Token> brace_close = peek<Token>(tokens, brace_open.index, [](const Token &token) {

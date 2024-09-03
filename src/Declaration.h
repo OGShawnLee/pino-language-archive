@@ -65,7 +65,7 @@ class Function : public Statement {
   std::string name;
   std::vector<std::unique_ptr<Field>> parameters;
 
-  static PeekPtrVector<Field> parse_parameters(const std::vector<Token> &tokens, size_t index);
+  size_t handle_parameters(const std::vector<Token> &tokens, size_t index);
 
   public:
     Function();
