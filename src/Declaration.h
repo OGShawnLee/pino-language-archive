@@ -3,10 +3,11 @@
 #include "Lexer.h"
 #include "Statement.cpp"
 #include "Declaration.h"
+#include "Expression.h"
 
 class Constant : public Statement {
   std::string name;
-  std::string value;
+  std::unique_ptr<Expression> value;
 
   public:
     Constant();
@@ -20,7 +21,7 @@ class Constant : public Statement {
 
 class Variable : public Statement {
   std::string name;
-  std::string value;
+  std::unique_ptr<Expression> value;
 
   public:
     Variable();
