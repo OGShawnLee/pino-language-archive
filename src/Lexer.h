@@ -59,6 +59,7 @@ class Token {
       PARENTHESIS_OPEN,
       PARENTHESIS_CLOSE,
       STRING_QUOTE,
+      STRING_INJECTION,
     };
     enum class Type {
       IDENTIFIER,
@@ -71,6 +72,7 @@ class Token {
   private:
     Type type;
     std::string value;
+    std::vector<std::string> children;
     static const std::map<std::string, Keyword> KEYWORD_MAPPING;
     static const std::map<char, Marker> MARKER_MAPPING;
     static const std::map<std::string, Operator> OPERATOR_MAPPING;
@@ -78,6 +80,10 @@ class Token {
 
   public:
     Token(Type type, const std::string &value) : type(type), value(value) {}
+
+    void add_child(const std::string &child) {
+      children.push_back(child);
+    }
 
     static Token from_buffer(const std::string &str) {
       if (is_keyword(str)) {
@@ -109,6 +115,10 @@ class Token {
 
     std::string get_value() const {
       return value;
+    }
+
+    std::vector<std::string> get_children() const {
+      return children;
     }
 
     static bool is_boolean_literal(const std::string &str) {
@@ -145,6 +155,10 @@ class Token {
       return OPERATOR_MAPPING.count(str) > 0;
     }
 
+    static bool is_valid_char_id(const char &character) {
+      return std::isalnum(character) || character == '_';
+    }
+
     static bool is_whitespace(const char &character) {
       return character == ' ' || character == '\t' || character == '\n';
     }
@@ -163,8 +177,23 @@ class Token {
       return this->type == type;
     }
 
+    bool has_children() const {
+      return children.size() > 0;
+    }
+
     void print() const {
-      printf("  %s { %s }\n", TYPE_NAME_MAPPING.at(type).c_str(), value.c_str());
+      if (children.size() > 0) {
+        println("  " + TYPE_NAME_MAPPING.at(type) + " { ");
+        println("    value: " + value);
+        println("    children: [");
+        for (const std::string &child : children) {
+          println("      " + child);
+        }
+        println("    ]"); 
+        printf("  }\n");
+      } else {
+        printf("  %s { %s }\n", TYPE_NAME_MAPPING.at(type).c_str(), value.c_str());
+      }
     }
 };
 
@@ -194,6 +223,7 @@ const std::map<char, Token::Marker> Token::MARKER_MAPPING = {
   {':', Token::Marker::COLON},
   {',', Token::Marker::COMMA},
   {'"', Token::Marker::STRING_QUOTE},
+  {'#', Token::Marker::STRING_INJECTION},
 };
 const std::map<std::string, Token::Operator> Token::OPERATOR_MAPPING = {
   {"=", Token::Operator::ASSIGNMENT},
@@ -221,14 +251,53 @@ const std::map<Token::Type, std::string> Token::TYPE_NAME_MAPPING = {
 };
 
 class Lexer {
-  static Peek<Token> handle_str_literal(const std::string &line, size_t index) {
+  static bool is_valid_id_char(char character) {
+    return std::isalnum(character) || character == '_';
+  }
+
+  static Peek<std::string> handle_str_injection(const std::string &line, size_t index) {
     std::string buffer;
 
     for (size_t i = index + 1; i < line.size(); i++) {
       char character = line[i];
 
+      if (not Token::is_valid_char_id(character)) {
+        return { buffer, i - 1 };
+      }
+
+      buffer += character;
+    }
+
+    throw std::runtime_error("Unterminated String Injection");
+  }
+
+  static Peek<Token> handle_str_literal(const std::string &line, size_t index) {
+    std::string buffer;
+    std::vector<std::string> children;
+
+    for (size_t i = index + 1; i < line.size(); i++) {
+      char character = line[i];
+
       if (character == '"') {
-        return {Token(Token::Type::LITERAL, buffer), i};
+        Peek<Token> result = { Token(Token::Type::LITERAL, buffer), i };
+        for (const std::string &child : children) {
+          result.value.add_child(child);
+        }
+        return result;
+      }
+
+      if (character == '#') {
+        bool is_next_alpha = is_next(line, i, [](char character) {
+          return std::isalpha(character);
+        });
+        
+        if (is_next_alpha) {
+          Peek<std::string> injection = handle_str_injection(line, i);
+          children.push_back(injection.value);
+          buffer += "#" + injection.value;
+          i = injection.index;
+          continue;
+        }
       }
 
       buffer += character;

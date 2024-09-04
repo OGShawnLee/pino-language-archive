@@ -5,7 +5,7 @@
 
 class Expression : public Statement {
   public:
-    enum Variant {
+    enum class Variant {
       LITERAL,
       IDENTIFIER,
       FUNCTION_CALL

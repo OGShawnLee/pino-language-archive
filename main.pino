@@ -23,6 +23,9 @@ val height = 1.95
 
 var is_married = false
 var full_name = name
+var message = "#name lives in #country and has #children children"
+
+println(message, " and is #height metres tall")
 
 get_message(
   get_str("Please enter your name?")

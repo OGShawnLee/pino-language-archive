@@ -57,6 +57,18 @@ bool is_next(
   return predicate(collection[index + 1]);
 }
 
+bool is_next(
+  const std::string &line,
+  const size_t &index,
+  const std::function<bool(const char&)> predicate
+) {
+  if (index + 1 >= line.size()) {
+    return false;
+  }
+
+  return predicate(line[index + 1]);
+}
+
 template <typename T>
 Peek<T> peek(
   const std::vector<T> &collection, 

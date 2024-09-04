@@ -29,7 +29,22 @@ PeekPtr<Expression> Expression::build(const std::vector<Token> &stream, size_t i
 
   Token::Type type = current.get_type();
 
-  element.value->variant = type == Token::Type::IDENTIFIER ? Variant::IDENTIFIER : Variant::LITERAL;
+  if (type == Token::Type::LITERAL) {
+
+    if (current.has_children()) {
+      for (const std::string injection : current.get_children()) {
+        std::unique_ptr<Expression> identifier = std::make_unique<Expression>();
+        identifier->value = injection;
+        identifier->variant = Variant::IDENTIFIER;
+        element.value->children.push_back(std::move(identifier));
+      }
+    }
+
+    element.value->variant = Variant::LITERAL;
+  } else {
+    element.value->variant = Variant::IDENTIFIER;
+  }
+
   element.index = index;
   element.value->value = current.get_value();
 
@@ -41,6 +56,17 @@ void Expression::print(size_t indent) const {
   println(indentation + "Expression {");
   println(indentation + "  variant: " + (variant == Variant::IDENTIFIER ? "Identifier" : "Literal"));
   println(indentation + "  value: " + value);
+
+  if (children.size() > 0) {
+    println(indentation + "  children: [");
+
+    for (const auto &child : children) {
+      child->print(indent + 4);
+    }
+
+    println(indentation + "  ]");
+  }
+
   println(indentation + "}");
 }
 

@@ -14,6 +14,20 @@ val planet = "Earth"
 val pi = 3.1416
 ```
 
+## String Injection
+Constants and variables can be easily interpolated within an string by preceding them with the '#' character.
+
+```
+val name = "Augustus"
+val empire = "Roman"
+
+println("#name was the first emperor of the #empire Empire")
+
+val planet = "Earth"
+val diameter = 12714
+val message = "#planet has a diameter of #diameter kilometres"
+```
+
 ## Functions
 Functions are declared using the **fn** keyword. Parameters are declared by providing their name followed by their type. **Using commas to separate parameters are optional** and **parenthesis are optional if the function does not have parameters**.
 
