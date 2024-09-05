@@ -68,3 +68,60 @@ void Statement::print(size_t indent) const {
 
   println(indentation + "}");
 }
+
+Block::Block() {
+  type = Type::BLOCK;
+}
+
+PeekPtr<Block> Block::build(const std::vector<Token> &tokens, size_t index) {
+  PeekPtr<Block> block;
+  Peek<Token> brace_begin = peek<Token>(tokens, index, [](Token token) {
+    return token.is_given_marker(Token::Marker::CURLY_OPEN);
+  });
+
+  for (size_t i = index; i < tokens.size(); i++) {
+    Token token = tokens[i];
+
+    if (token.is_given_marker(Token::Marker::CURLY_CLOSE)) {
+      block.index = i;
+      return block;
+    }
+
+    switch (token.get_type()) {
+      case Token::Type::KEYWORD: {
+        PeekPtr<Statement> node = Statement::handle_keyword(tokens, i);
+        block.value->add_child(std::move(node.value));
+        i = node.index;
+      } break;
+      case Token::Type::LITERAL:
+      case Token::Type::IDENTIFIER: {
+        PeekPtr<Expression> node = Expression::build(tokens, i);
+        block.value->add_child(std::move(node.value));
+        i = node.index;
+      } break;
+      default:
+        println("Unhandled Token Type");
+        break;
+    }
+  }
+
+  throw std::runtime_error("Unterminated Block");
+}
+
+void Block::print(size_t indent) const {
+
+  if (children.size() == 0) return;
+
+  std::string indentation(indent, ' ');
+  println(indentation + "Block {");
+
+  if (children.size() > 0) {
+    println(indentation + "  children: [");
+    for (const std::unique_ptr<Statement> &child : children) {
+      child->print(indent + 4);
+    }
+    println(indentation + "  ]");
+  }
+
+  println(indentation + "}");
+}

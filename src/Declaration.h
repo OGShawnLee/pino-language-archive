@@ -65,6 +65,7 @@ class Struct : public Statement {
 class Function : public Statement {
   std::string name;
   std::vector<std::unique_ptr<Field>> parameters;
+  std::unique_ptr<Block> body;
 
   size_t handle_parameters(const std::vector<Token> &tokens, size_t index);
 

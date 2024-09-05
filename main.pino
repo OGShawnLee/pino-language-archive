@@ -11,9 +11,18 @@ fn get_message(
   name str
   country str
   is_married bool
-) {}
-fn get_str(prompt str) {}
-fn greet(name str, from str) {}
+) {
+  val message = "#name lives in #country and is married? #is_married"
+  println("Return Statement not implemented yet.")
+}
+fn get_str(prompt str) {
+  println("This function is not implemented yet!")
+}
+
+fn greet(name str, from str) {
+  println("Greetings from #from, #name.")
+}
+
 fn call {}
 
 val name = "Shawn Lee"

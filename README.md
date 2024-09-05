@@ -34,16 +34,23 @@ Functions are declared using the **fn** keyword. Parameters are declared by prov
 When calling a function, commas are optional as well.
 
 ```
-fn print {}
+fn print {
+  println("This is a random print, doesn't do much but it's honest work.")
+}
 
-fn greet(name str, from str) {}
+fn greet(name str, from str) {
+  println("Greetings from #from, #name.")
+}
 
 fn get_message(
   name str
   country str
   children int
   is_married bool
-) {}
+) {
+  val message = "#name lives in #country and is married? #is_married"
+  println("Return Statement not implemented yet, so we cannot return the message.")
+}
 
 greet("Shawn Lee", "China")
 get_message(

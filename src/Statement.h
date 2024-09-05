@@ -7,6 +7,7 @@ class Statement {
   public:
     enum class Type {
       PROGRAM,
+      BLOCK,
       EXPRESSION,
       FUNCTION_DECLARATION,
       VARIABLE_DECLARATION,
@@ -28,4 +29,13 @@ class Statement {
     static PeekPtr<Statement> handle_keyword(const std::vector<Token> &tokens, size_t index);
 
     virtual void print(size_t indent = 0) const;  
+};
+
+class Block : public Statement {
+  public:
+    Block();
+
+    static PeekPtr<Block> build(const std::vector<Token> &tokens, size_t index);
+
+    void print(size_t indent = 0) const override;
 };

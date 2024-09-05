@@ -221,15 +221,13 @@ PeekPtr<Function> Function::build(const std::vector<Token> &tokens, size_t index
 
   element.value->set_name(name.value.get_value());
   
-  size_t next_index = element.value->handle_parameters(tokens, name.index);
-  Peek<Token> brace_open = peek<Token>(tokens, next_index, [](const Token &token) {
-    return token.is_given_marker(Token::Marker::CURLY_OPEN);
-  });
-  Peek<Token> brace_close = peek<Token>(tokens, brace_open.index, [](const Token &token) {
-    return token.is_given_marker(Token::Marker::CURLY_CLOSE);
-  });
+  PeekPtr<Block> block = Block::build(
+    tokens,
+    element.value->handle_parameters(tokens, name.index)
+  );
 
-  element.index = brace_close.index;
+  element.value->body = std::move(block.value);
+  element.index = block.index;
 
   return element;
 }
@@ -248,6 +246,8 @@ void Function::print(size_t indent) const {
 
     println(indentation + "  ]");
   }
+
+  body->print(indent + 2);
 
   println(indentation + "}");
 }
