@@ -75,3 +75,19 @@ struct Person {
   is_married bool
 }
 ```
+
+## Conditional
+The if statement is marked with the **if** keyword followed by its condition which must be an expression. **The condition does not required to be wrapped in parenthesis**.
+
+```
+val is_married = false
+
+if is_married {
+  println("That is so sweet!")
+}
+
+if false {
+  println("This will never run!")
+}
+```
+

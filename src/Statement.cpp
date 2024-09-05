@@ -2,6 +2,7 @@
 
 #include "Statement.h"
 #include "Declaration.cpp"
+#include "Conditional.cpp"
 
 class Variable;
 
@@ -35,6 +36,13 @@ PeekPtr<Statement> Statement::handle_keyword(const std::vector<Token> &tokens, s
       PeekPtr<Constant> declaration = Constant::build(tokens, index);
       statement.index = declaration.index;
       statement.value = std::move(declaration.value);
+      return statement;
+    }
+    case Token::Keyword::IF: {
+      println("If Statement");
+      PeekPtr<If> conditional = If::build(tokens, index);
+      statement.index = conditional.index;
+      statement.value = std::move(conditional.value);
       return statement;
     }
     case Token::Keyword::VARIABLE: {
@@ -79,7 +87,7 @@ PeekPtr<Block> Block::build(const std::vector<Token> &tokens, size_t index) {
     return token.is_given_marker(Token::Marker::CURLY_OPEN);
   });
 
-  for (size_t i = index; i < tokens.size(); i++) {
+  for (size_t i = index + 1; i < tokens.size(); i++) {
     Token token = tokens[i];
 
     if (token.is_given_marker(Token::Marker::CURLY_CLOSE)) {

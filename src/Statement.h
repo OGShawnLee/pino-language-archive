@@ -14,6 +14,7 @@ class Statement {
       CONSTANT_DECLARATION,
       FIELD_DECLARATION,
       STRUCT_DECLARATION,
+      IF_STATEMENT,
     };
 
   protected:

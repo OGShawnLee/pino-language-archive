@@ -34,6 +34,10 @@ var is_married = false
 var full_name = name
 var message = "#name lives in #country and has #children children"
 
+if is_married {
+  println("You are married? That's so sweet!")
+}
+
 println(message, " and is #height metres tall")
 
 get_message(
