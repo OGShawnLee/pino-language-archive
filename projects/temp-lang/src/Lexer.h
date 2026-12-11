@@ -1,0 +1,281 @@
+#include <algorithm>
+#include <functional>
+#include <map>
+#include <iostream>
+#include <string>
+#include <vector>
+#include "Utils.h"
+
+template <typename T>
+struct Peek {
+  T value;
+  size_t jump_to;
+};
+
+class Token {
+public:
+  enum class Keyword {
+    CONSTANT,
+    VARIABLE,
+    FUNCTION,
+    RETURN,
+    MATCH,
+    WHEN,
+    IF,
+    ELSE,
+    LOOP,
+    IN,
+    CONTINUE,
+    BREAK,
+    STRUCT,
+    ENUM,
+  };
+  enum class Literal {
+    BOOLEAN,
+    FLOAT,
+    INTEGER,
+    STRING,
+  };
+  enum class Operator {
+    ASSIGNMENT,
+    ADDITION,
+    SUBTRACTION,
+    MULTIPLICATION,
+    DIVISION,
+    MODULUS,
+    EQUALITY,
+    INEQUALITY,
+    GREATER_THAN,
+    LESS_THAN,
+    GREATER_THAN_OR_EQUAL,
+    LESS_THAN_OR_EQUAL,
+    AND,
+    OR,
+    NOT,
+  };
+  enum class Marker {
+    BRACKET_OPEN,
+    BRACKET_CLOSE,
+    CURLY_OPEN,
+    CURLY_CLOSE,
+    COLON,
+    COMMA,
+    PARENTHESIS_OPEN,
+    PARENTHESIS_CLOSE,
+    STRING_QUOTE,
+  };
+  enum class Type {
+    IDENTIFIER,
+    KEYWORD,
+    LITERAL,
+    MARKER,
+    OPERATOR,
+  };
+  
+private:
+  Type type;
+  std::string value;
+  static const std::map<std::string, Keyword> KEYWORD_MAPPING;
+  static const std::map<char, Marker> MARKER_MAPPING;
+  static const std::map<std::string, Operator> OPERATOR_MAPPING;
+  static const std::map<Type, std::string> TYPE_NAME_MAPPING;
+
+  public:
+    Token(Type type, const std::string &value) : type(type), value(value) {}
+
+    static Token from_buffer(const std::string &str) {
+      if (is_keyword(str)) {
+        return Token(Type::KEYWORD, str);
+      }
+
+      if (is_boolean_literal(str) || is_numeric_literal(str) || is_float_literal(str)) {
+        return Token(Type::LITERAL, str);
+      }
+
+      return Token(Type::IDENTIFIER, str);
+    }
+
+    Keyword get_keyword() const {
+      return KEYWORD_MAPPING.at(value);
+    }
+
+    Marker get_marker() const {
+      return MARKER_MAPPING.at(value[0]);
+    }
+
+    static bool is_boolean_literal(const std::string &str) {
+      return str == "true" || str == "false";
+    }
+
+    static bool is_float_literal(const std::string &str) {
+      size_t dot = std::count(str.begin(), str.end(), '.');
+      
+      if (dot > 1) {
+        return false;
+      }
+
+      return std::all_of(str.begin(), str.end(), [](char character) {
+        return std::isdigit(character) || character == '.';
+      });
+    }
+
+    static bool is_keyword(const std::string &str) {
+      return KEYWORD_MAPPING.count(str) > 0;
+    }
+
+    static bool is_marker(const char &character) {
+      return MARKER_MAPPING.count(character) > 0;
+    }
+
+    static bool is_numeric_literal(const std::string &str) {
+      return std::all_of(str.begin(), str.end(), [](char character) {
+        return std::isdigit(character);
+      });
+    }
+
+    static bool is_operator(const std::string &str) {
+      return OPERATOR_MAPPING.count(str) > 0;
+    }
+
+    static bool is_whitespace(const char &character) {
+      return character == ' ' || character == '\t' || character == '\n';
+    }
+
+    static bool is_whitespace(const std::string &str) {
+      return std::all_of(str.begin(), str.end(), [](char character) {
+        return is_whitespace(character);
+      });
+    }
+
+    void print() const {
+      printf("  %s { %s }\n", TYPE_NAME_MAPPING.at(type).c_str(), value.c_str());
+    }
+};
+
+const std::map<std::string, Token::Keyword> Token::KEYWORD_MAPPING  = {
+  {"var", Token::Keyword::VARIABLE},
+  {"val", Token::Keyword::CONSTANT},
+  {"fn", Token::Keyword::FUNCTION},
+  {"return", Token::Keyword::RETURN},
+  {"match", Token::Keyword::MATCH},
+  {"when", Token::Keyword::WHEN},
+  {"if", Token::Keyword::IF},
+  {"else", Token::Keyword::ELSE},
+  {"for", Token::Keyword::LOOP},
+  {"in", Token::Keyword::IN},
+  {"continue", Token::Keyword::CONTINUE},
+  {"break", Token::Keyword::BREAK},
+  {"struct", Token::Keyword::STRUCT},
+  {"enum", Token::Keyword::ENUM},
+};
+const std::map<char, Token::Marker> Token::MARKER_MAPPING = {
+  {'(', Token::Marker::PARENTHESIS_OPEN},
+  {')', Token::Marker::PARENTHESIS_CLOSE},
+  {'{', Token::Marker::CURLY_OPEN},
+  {'}', Token::Marker::CURLY_CLOSE},
+  {'[', Token::Marker::BRACKET_OPEN},
+  {']', Token::Marker::BRACKET_CLOSE},
+  {':', Token::Marker::COLON},
+  {',', Token::Marker::COMMA},
+  {'"', Token::Marker::STRING_QUOTE},
+};
+const std::map<std::string, Token::Operator> Token::OPERATOR_MAPPING = {
+  {"=", Token::Operator::ASSIGNMENT},
+  {"+", Token::Operator::ADDITION},
+  {"-", Token::Operator::SUBTRACTION},
+  {"*", Token::Operator::MULTIPLICATION},
+  {"/", Token::Operator::DIVISION},
+  {"%", Token::Operator::MODULUS},
+  {"==", Token::Operator::EQUALITY},
+  {"!=", Token::Operator::INEQUALITY},
+  {">", Token::Operator::GREATER_THAN},
+  {"<", Token::Operator::LESS_THAN},
+  {">=", Token::Operator::GREATER_THAN_OR_EQUAL},
+  {"<=", Token::Operator::LESS_THAN_OR_EQUAL},
+  {"and", Token::Operator::AND},
+  {"or", Token::Operator::OR},
+  {"not", Token::Operator::NOT},
+};
+const std::map<Token::Type, std::string> Token::TYPE_NAME_MAPPING = {
+  {Token::Type::IDENTIFIER, "Identifier"},
+  {Token::Type::KEYWORD, "Keyword"},
+  {Token::Type::LITERAL, "Literal"},
+  {Token::Type::MARKER, "Marker"},
+  {Token::Type::OPERATOR, "Operator"},
+};
+
+class Lexer {
+  static Peek<Token> handle_str_literal(const std::string &line, size_t index) {
+    std::string buffer;
+
+    for (size_t i = index + 1; i < line.size(); i++) {
+      char character = line[i];
+
+      if (character == '"') {
+        return {Token(Token::Type::LITERAL, buffer), i};
+      }
+
+      buffer += character;
+    }
+
+    throw "Unterminated String Literal";
+  }
+
+  public:
+    static std::vector<Token> tokenize_file(const std::string &file_path) {
+      std::vector<Token> collection;
+      each_line(file_path, [&](const std::string &line) {
+        std::vector<Token> tokens = tokenize_line(line);
+        collection.insert(collection.end(), tokens.begin(), tokens.end());
+      });
+      return collection;
+    }
+
+    static std::vector<Token> tokenize_line(const std::string &line) {
+      std::vector<Token> collection;
+      std::string buffer;
+      std::string final_line = line + " ";
+
+      for (size_t i = 0; i < final_line.size(); i++) {
+        char character = final_line[i];
+
+        if (Token::is_whitespace(character)) {
+          if (Token::is_whitespace(buffer)) continue;
+
+          collection.push_back(Token::from_buffer(buffer));
+          buffer = "";
+          continue;
+        }
+
+        if (Token::is_operator(std::string(1, character))) {
+          Token token = Token(Token::Type::OPERATOR, std::string(1, character));
+          collection.push_back(token);
+          buffer = "";
+          continue;
+        }
+
+        if (Token::is_marker(character)) {
+          Token token = Token(Token::Type::MARKER, std::string(1, character));
+
+          switch (token.get_marker()) {
+            case Token::Marker::STRING_QUOTE: {
+              Peek<Token> peek = handle_str_literal(line, i);
+              collection.push_back(peek.value);
+              i = peek.jump_to;
+              buffer = "";
+              continue;
+            }
+            default: { 
+              collection.push_back(token);
+              buffer = "";
+              continue;
+            }
+          }
+        }
+
+        buffer += character;
+      }
+
+      return collection;
+    }  
+};
