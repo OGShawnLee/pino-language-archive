@@ -1,0 +1,27 @@
+val name = "Shawn Lee"
+var age = 420
+var is_married: bool = false
+val is_human = true
+val country = "China"
+var message = "$name is $age years old and lives in $country"
+
+50 + 10 - 5 / 5 % 5
+
+is_married = true
+age = 220
+name = "John China"
+
+fn greet(name: str) {
+  print("Hello, $name!")
+}
+
+fn addition(foo: int, bar: int): int {
+  return foo + bar
+}
+
+fn get_message(name: str, country: str, age: int): str {
+  return "$name is $age years old and lives in $country"
+}
+
+message = get_message(name, age, country)
+print(message)
