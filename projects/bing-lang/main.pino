@@ -1,0 +1,58 @@
+struct Country { name str, continent str }
+struct Person {
+  name str
+  country Country
+  children int
+  height float
+  is_married bool
+}
+
+fn get_message(
+  name str
+  country str
+  is_married bool
+) {
+  val message = "#name lives in #country and is married? #is_married"
+  println("Return Statement not implemented yet.")
+}
+fn get_str(prompt str) {
+  println("This function is not implemented yet!")
+}
+
+fn greet(name str, from str) {
+  println("Greetings from #from, #name.")
+}
+
+fn call {}
+
+val name = "Shawn Lee"
+val country = "China"
+val children = 0
+val height = 1.95
+
+var is_married = false
+var full_name = name
+var message = "#name lives in #country and has #children children"
+
+if is_married {
+  println("You are married? That's so sweet!")
+}
+
+println(message, " and is #height metres tall")
+
+get_message(
+  get_str("Please enter your name?")
+  country
+  is_married
+)
+greet("John China", "United Kingdom")
+call()
+
+is_married
+height
+"Shawn Lee"
+12
+123.23
+false
+
+println("Hello from Pino")
